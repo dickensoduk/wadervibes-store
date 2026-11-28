@@ -1130,7 +1130,11 @@
       Whatever you do, work at it with all your heart, as working for the Lord, not for human masters. — Colossians 3:23 (NLT) &bull; Let all that you do be done in love. — 1 Corinthians 16:14 (NLT) &bull; Whatever you do, work at it with all your heart. — Colossians 3:23 (NLT) &bull;
     </div>
   </div>
-
+  <!-- Promotional Announcement Bar -->
+  <div class="promo-top-bar" id="promo-top-bar">
+    <span>🔥 FREE Nationwide Delivery on orders ≥ KES 3,250 ($25) &bull; Tap to copy code:</span>
+    <button type="button" class="promo-code-pill" onclick="copyTopPromoCode('WADER10', this)">WADER10</button>
+  </div>
     <header>
     <a href="#" class="brand">
       <svg class="crown-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1170,7 +1174,10 @@
           <circle cx="21" cy="18.2" r="2.2" />
         </svg>
       </button>
-
+      <button type="button" id="open-cart-btn" class="cart-header-btn" onclick="openCartDrawer()" aria-label="Open Shopping Bag">
+        <span>🛍️ Bag</span>
+        <span class="cart-badge-count" id="header-cart-count">0</span>
+      </button>
       <div id="curr-switch" style="display:inline-flex;background:rgba(7,19,13,.9);border:1px solid rgba(24,178,103,.35);border-radius:999px;padding:2px;">
         <button type="button" id="btn-kes" onclick="setCurrency('KES')" style="background:#18b267;color:#04110a;border:none;border-radius:999px;padding:.2rem .6rem;font-size:.75rem;font-weight:800;cursor:pointer;">KES</button>
         <button type="button" id="btn-usd" onclick="setCurrency('USD')" style="background:transparent;color:#9eb3a7;border:none;border-radius:999px;padding:.2rem .6rem;font-size:.75rem;font-weight:800;cursor:pointer;">USD</button>
@@ -1582,6 +1589,23 @@
       </form>
     </div>
   </div>
+    <!-- Multi-Item Shopping Bag Drawer -->
+  <div class="cart-drawer-backdrop" id="cart-drawer-backdrop" onclick="if(event.target===this) closeCartDrawer()">
+    <div class="cart-drawer">
+      <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:0.75rem; border-bottom:1px solid var(--border);">
+        <h2 style="font-size:1.2rem; color:#bbf7d0; margin:0;">🛍️ Your @king_wader Bag</h2>
+        <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeCartDrawer()">✕</button>
+      </div>
+      <div class="cart-items-scroll" id="cart-items-list"></div>
+      <div style="border-top:1px solid var(--border); padding-top:0.85rem;">
+        <div style="display:flex; justify-content:space-between; font-size:0.95rem; font-weight:800; margin-bottom:0.75rem;">
+          <span style="color:var(--text-muted);">Bag Subtotal:</span>
+          <span id="cart-drawer-subtotal" style="color:var(--accent);">KES 0</span>
+        </div>
+        <button type="button" class="btn" id="checkout-bag-btn" onclick="proceedToCartCheckout()">Checkout Full Bag</button>
+      </div>
+    </div>
+  </div>
       <!-- Cancel Order Modal -->
   <div class="modal-backdrop" id="cancel-modal">
     <div class="modal">
@@ -1688,7 +1712,146 @@
   const API_BASE = BACKEND_URL;
   const PAYSTACK_PUBLIC_KEY = "pk_live_481e93ab1a25495849f6de5800fa2e58eea298b5";
   let USD_TO_KES = 130;
+    let WADER_BAG = JSON.parse(localStorage.getItem("wader_bag_v1") || "[]");
+    let isCartCheckoutMode = false;
 
+    function copyTopPromoCode(code, btnEl) {
+      navigator.clipboard.writeText(code).then(() => {
+        const orig = btnEl.textContent;
+        btnEl.textContent = "COPIED ✓";
+        showWaderToast(`Promo code ${code} copied! Paste it at checkout.`);
+        setTimeout(() => { btnEl.textContent = orig; }, 1800);
+      });
+    }
+
+    function saveBagState() {
+      localStorage.setItem("wader_bag_v1", JSON.stringify(WADER_BAG));
+      const totalItems = WADER_BAG.reduce((sum, x) => sum + Number(x.qty || 1), 0);
+      const badge = document.getElementById("header-cart-count");
+      if (badge) badge.textContent = totalItems;
+    }
+
+    function addItemToBag(item) {
+      const sizeEl = document.getElementById(`size-${item.id}`);
+      const size = sizeEl ? sizeEl.value : "Standard";
+      const variants = normalizeColorVariants(item);
+      const chosen = cardSelectedColors[item.id] || variants[0] || null;
+      const color = chosen ? chosen.name : "";
+      const imgUrl = (chosen && chosen.image_url) || item.image_url || "";
+      const maxStock = Math.max(1, Number(item.stock_quantity ?? 7));
+
+      const existing = WADER_BAG.find(x => x.id === item.id && x.size === size && x.color === color);
+      const currentInBagForProduct = WADER_BAG.filter(x => x.id === item.id).reduce((s, x) => s + x.qty, 0);
+
+      if (currentInBagForProduct >= maxStock) {
+        showWaderToast(`Only ${maxStock} unit(s) of ${item.title} available in stock.`, true);
+        return;
+      }
+
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        WADER_BAG.push({
+          id: item.id,
+          title: item.title,
+          price_usd: Number(item.price_usd || item.price || 0),
+          size,
+          color,
+          image_url: imgUrl,
+          tag: item.tag || "",
+          qty: 1
+        });
+      }
+      saveBagState();
+      showWaderToast(`Added ${item.title} (${size}) to your bag!`);
+    }
+
+    function updateBagItemQty(idx, delta) {
+      if (!WADER_BAG[idx]) return;
+      const entry = WADER_BAG[idx];
+      const liveProd = ALL_PRODUCTS.find(p => Number(p.id) === Number(entry.id));
+      const maxStock = Math.max(1, Number(liveProd?.stock_quantity ?? 7));
+      const totalForProd = WADER_BAG.filter(x => x.id === entry.id).reduce((s, x) => s + x.qty, 0);
+
+      if (delta > 0 && totalForProd >= maxStock) {
+        showWaderToast(`Max stock (${maxStock}) reached for ${entry.title}.`, true);
+        return;
+      }
+      entry.qty += delta;
+      if (entry.qty <= 0) WADER_BAG.splice(idx, 1);
+      saveBagState();
+      renderCartDrawer();
+    }
+
+    function renderCartDrawer() {
+      const listEl = document.getElementById("cart-items-list");
+      const subEl = document.getElementById("cart-drawer-subtotal");
+      const btnEl = document.getElementById("checkout-bag-btn");
+      if (!listEl) return;
+
+      if (!WADER_BAG.length) {
+        listEl.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:2.5rem 1rem;">Your bag is empty. Tap <strong>+ Bag</strong> on any drop to bundle items!</div>`;
+        if (subEl) subEl.textContent = formatPrice(0);
+        if (btnEl) btnEl.disabled = true;
+        return;
+      }
+
+      if (btnEl) btnEl.disabled = false;
+      const subtotalUsd = WADER_BAG.reduce((sum, x) => sum + (x.price_usd * x.qty), 0);
+      if (subEl) subEl.textContent = formatPrice(subtotalUsd);
+
+      listEl.innerHTML = WADER_BAG.map((x, idx) => `
+        <div class="cart-row">
+          ${x.image_url ? `<img src="${escapeHTML(x.image_url)}" alt="${escapeHTML(x.title)}" />` : ""}
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:0.86rem; font-weight:800; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHTML(x.title)}</div>
+            <div style="font-size:0.74rem; color:var(--text-muted);">${x.color ? `${escapeHTML(x.color)} • ` : ""}Size: ${escapeHTML(x.size)}</div>
+            <div style="font-size:0.82rem; font-weight:800; color:var(--accent); margin-top:2px;">${formatPrice(x.price_usd * x.qty)}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" onclick="updateBagItemQty(${idx}, -1)" style="width:24px; height:24px; border-radius:6px; border:1px solid var(--border); background:#0d2618; color:#fff; font-weight:800; cursor:pointer;">−</button>
+            <span style="font-size:0.82rem; font-weight:800; min-width:16px; text-align:center;">${x.qty}</span>
+            <button type="button" onclick="updateBagItemQty(${idx}, 1)" style="width:24px; height:24px; border-radius:6px; border:1px solid var(--border); background:#0d2618; color:#fff; font-weight:800; cursor:pointer;">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function openCartDrawer() {
+      renderCartDrawer();
+      document.getElementById("cart-drawer-backdrop").classList.add("active");
+    }
+
+    function closeCartDrawer() {
+      document.getElementById("cart-drawer-backdrop").classList.remove("active");
+    }
+
+    function proceedToCartCheckout() {
+      if (!WADER_BAG.length) return;
+      closeCartDrawer();
+      isCartCheckoutMode = true;
+      activeProduct = WADER_BAG[0];
+      appliedPromo = null;
+      const promoIn = document.getElementById("cust-promo");
+      const promoMsg = document.getElementById("promo-status-msg");
+      if (promoIn) promoIn.value = "";
+      if (promoMsg) promoMsg.style.display = "none";
+
+      document.getElementById("color-picker-wrap").style.display = "none";
+      const totalQty = WADER_BAG.reduce((s, x) => s + x.qty, 0);
+      document.getElementById("modal-item-title").textContent = `Bag Checkout (${WADER_BAG.length} ${WADER_BAG.length === 1 ? "Drop" : "Drops"})`;
+      document.getElementById("multi-size-total-badge").textContent = `${totalQty} items in bag`;
+      document.getElementById("multi-size-list").innerHTML = WADER_BAG.map(x => `
+        <div style="display:flex; justify-content:space-between; font-size:0.8rem; padding:4px 8px; background:rgba(24,178,103,0.1); border-radius:6px;">
+          <span>${x.qty}x ${escapeHTML(x.title)} (${escapeHTML(x.size)}${x.color ? ` • ${escapeHTML(x.color)}` : ""})</span>
+          <strong>${formatPrice(x.price_usd * x.qty)}</strong>
+        </div>
+      `).join("");
+
+      refreshCheckoutSummary();
+      updatePaymentEligibility();
+      document.getElementById("checkout-modal").classList.add("active");
+    }
   async function syncLiveExchangeRate() {
     try {
       const res = await fetch(`${BACKEND_URL}/api/exchange-rate`);
@@ -2124,7 +2287,16 @@ function setCurrency(curr) {
          <span>▾</span>
        </button>
      `}
-        <button class="btn" data-id="${Number(item.id)}" ${isOutOfStock ? "disabled style='opacity:0.5;cursor:not-allowed;'" : ""}>
+                ${isAffiliate || isOutOfStock ? `
+          <button class="btn" data-id="${Number(item.id)}" ${isOutOfStock ? "disabled style='opacity:0.5;cursor:not-allowed;'" : ""}>
+            ${isAffiliate ? "Shop Partner Flag" : "Sold Out"}
+          </button>
+        ` : `
+          <div style="display:grid; grid-template-columns:auto 1fr; gap:8px;">
+            <button type="button" class="btn btn-secondary add-bag-btn" data-id="${Number(item.id)}" style="padding:0.85rem 0.9rem; font-size:0.85rem; white-space:nowrap;">+ Bag</button>
+            <button type="button" class="btn buy-now-btn" data-id="${Number(item.id)}">Order Now</button>
+          </div>
+        `}
           ${isAffiliate ? "Shop Partner Flag" : isOutOfStock ? "Sold Out" : "Order Now"}
         </button>
       </div>
