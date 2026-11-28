@@ -1001,9 +1001,6 @@
       color: var(--accent);
       text-decoration: none;
     }
-  </style>
-</head>
-<body>
     /* --- Top Promotional Announcement Bar --- */
     .promo-top-bar {
       position: relative;
@@ -1118,6 +1115,9 @@
       border-radius: 8px;
       border: 1px solid var(--border);
     }
+ </style>
+</head>
+<body>
   <!-- Running NLT Scripture Backdrop -->
   <div class="scripture-bg" aria-hidden="true">
     <div class="scripture-track">
@@ -2287,8 +2287,8 @@ function setCurrency(curr) {
          <span>▾</span>
        </button>
      `}
-                ${isAffiliate || isOutOfStock ? `
-          <button class="btn" data-id="${Number(item.id)}" ${isOutOfStock ? "disabled style='opacity:0.5;cursor:not-allowed;'" : ""}>
+        ${isAffiliate || isOutOfStock ? `
+          <button class="btn buy-now-btn" data-id="${Number(item.id)}" ${isOutOfStock ? "disabled style='opacity:0.5;cursor:not-allowed;'" : ""}>
             ${isAffiliate ? "Shop Partner Flag" : "Sold Out"}
           </button>
         ` : `
@@ -2297,14 +2297,19 @@ function setCurrency(curr) {
             <button type="button" class="btn buy-now-btn" data-id="${Number(item.id)}">Order Now</button>
           </div>
         `}
-          ${isAffiliate ? "Shop Partner Flag" : isOutOfStock ? "Sold Out" : "Order Now"}
-        </button>
       </div>
     `;
     grid.appendChild(card);
   });
 
-  document.querySelectorAll(".card .btn").forEach((btn) => {
+  document.querySelectorAll(".add-bag-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const item = ALL_PRODUCTS.find((p) => String(p.id) === String(btn.dataset.id));
+      if (item) addItemToBag(item);
+    });
+  });
+
+  document.querySelectorAll(".buy-now-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       const item = ALL_PRODUCTS.find((p) => String(p.id) === String(btn.dataset.id));
       if (!item) return;
@@ -2317,6 +2322,7 @@ function setCurrency(curr) {
 
       if (Number(item.stock_quantity ?? 7) <= 0) return;
 
+      isCartCheckoutMode = false;
       activeProduct = item;
       const sizeEl = document.getElementById(`size-${item.id}`);
       activeSize = sizeEl ? sizeEl.value : "Standard";
@@ -2332,11 +2338,9 @@ function setCurrency(curr) {
       document.getElementById("modal-item-title").textContent = item.title;
       refreshCheckoutSummary();
       updatePaymentEligibility();
-            document.getElementById("checkout-modal").classList.add("active");
+      document.getElementById("checkout-modal").classList.add("active");
     });
   });
-}
-
         function updatePaymentEligibility() {
       const county = document.getElementById("cust-county").value;
       const city = (document.getElementById("cust-city")?.value || "").trim();
@@ -2438,8 +2442,13 @@ function setCurrency(curr) {
       }
 
       const unitUsd = Number(activeProduct.price_usd || activeProduct.price || 0);
-      const qty = Math.max(1, Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0));
-      const rawSubtotalUsd = +(unitUsd * qty).toFixed(2);
+            const qty = isCartCheckoutMode
+        ? WADER_BAG.reduce((s, x) => s + x.qty, 0)
+        : Math.max(1, Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0));
+
+      const rawSubtotalUsd = isCartCheckoutMode
+        ? +WADER_BAG.reduce((s, x) => s + (x.price_usd * x.qty), 0).toFixed(2)
+        : +(Number(activeProduct.price_usd || activeProduct.price || 0) * qty).toFixed(2);
 
       applyBtn.disabled = true;
       applyBtn.textContent = "...";
@@ -2472,11 +2481,24 @@ function setCurrency(curr) {
     });
 
     function getCheckoutTotals() {
-      const unitUsd = Number(activeProduct.price_usd || activeProduct.price || 0);
       const countyEl = document.getElementById("cust-county");
-      const qty = Math.max(1, Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0));
-      const sizeSummary = getSizeBreakdownSummary();
       const county = countyEl ? countyEl.value : "Kisumu";
+
+      const qty = isCartCheckoutMode
+        ? WADER_BAG.reduce((s, x) => s + x.qty, 0)
+        : Math.max(1, Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0));
+
+      const rawSubtotalUsd = isCartCheckoutMode
+        ? +WADER_BAG.reduce((s, x) => s + (x.price_usd * x.qty), 0).toFixed(2)
+        : +(Number(activeProduct.price_usd || activeProduct.price || 0) * qty).toFixed(2);
+
+      const sizeSummary = isCartCheckoutMode
+        ? WADER_BAG.map(x => `${x.qty}x ${x.title} [${x.size}${x.color ? `/${x.color}` : ""}]`).join(" + ")
+        : getSizeBreakdownSummary();
+
+      const orderTitle = isCartCheckoutMode
+        ? `WADER Bag (${WADER_BAG.length} Drops, x${qty})`
+        : (qty > 1 ? `${activeProduct.title} (x${qty})` : activeProduct.title);
 
       const rawSubtotalUsd = +(unitUsd * qty).toFixed(2);
       let discountUsd = 0;
