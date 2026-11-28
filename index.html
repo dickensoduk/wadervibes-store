@@ -1852,6 +1852,7 @@
       updatePaymentEligibility();
       document.getElementById("checkout-modal").classList.add("active");
     }
+    saveBagState();
   async function syncLiveExchangeRate() {
     try {
       const res = await fetch(`${BACKEND_URL}/api/exchange-rate`);
@@ -2652,6 +2653,7 @@ function setCurrency(curr) {
       updatePaymentEligibility();
       document.getElementById("checkout-modal").classList.remove("active");
       playKaChingSound();
+      if (isCartCheckoutMode) { WADER_BAG = []; saveBagState(); isCartCheckoutMode = false; }
       showWaderToast(`Order confirmed (${data.reference}) for ${county}! We will reach out on WhatsApp/SMS (${customerPhone}) to dispatch your rider.`);
       loadProducts();
     } catch (err) {
@@ -2694,6 +2696,7 @@ function setCurrency(curr) {
     callback: function(response) {
       document.getElementById("checkout-modal").classList.remove("active");
       playKaChingSound();
+      if (isCartCheckoutMode) { WADER_BAG = []; saveBagState(); isCartCheckoutMode = false; }
       showWaderToast(`Payment successful! Reference: ${response.reference}. Your @king_wader order is being prepared for delivery.`);
       loadProducts();
     },
