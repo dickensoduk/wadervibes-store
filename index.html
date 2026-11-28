@@ -1004,7 +1004,120 @@
   </style>
 </head>
 <body>
+    /* --- Top Promotional Announcement Bar --- */
+    .promo-top-bar {
+      position: relative;
+      z-index: 60;
+      background: linear-gradient(90deg, #07130d 0%, #103b24 50%, #07130d 100%);
+      border-bottom: 1px solid rgba(37, 224, 128, 0.45);
+      color: #bbf7d0;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.45rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+    .promo-code-pill {
+      background: rgba(24, 178, 103, 0.2);
+      border: 1px dashed #25e080;
+      color: #7ef9d0;
+      padding: 0.15rem 0.6rem;
+      border-radius: 6px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+    .promo-code-pill:hover {
+      background: #18b267;
+      color: #04110a;
+      transform: scale(1.04);
+    }
 
+    /* --- Floating Cart Pill & Slide-Out Drawer --- */
+    .cart-header-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(24, 178, 103, 0.16);
+      border: 1.5px solid #25e080;
+      color: #7ef9d0;
+      padding: 0.32rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(37, 224, 128, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .cart-header-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 18px rgba(37, 224, 128, 0.6);
+    }
+    .cart-badge-count {
+      background: #18b267;
+      color: #04110a;
+      font-weight: 900;
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .cart-drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      justify-content: flex-end;
+      z-index: 120;
+    }
+    .cart-drawer-backdrop.active { display: flex; }
+    .cart-drawer {
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      background: linear-gradient(180deg, #0b2215 0%, #05130b 100%);
+      border-left: 1px solid rgba(37, 224, 128, 0.45);
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -15px 0 40px rgba(0, 0, 0, 0.85);
+      animation: slideCartIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes slideCartIn {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+    .cart-items-scroll {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin: 1rem 0;
+      padding-right: 4px;
+    }
+    .cart-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      background: #04110a;
+      border: 1px solid rgba(37, 224, 128, 0.25);
+      border-radius: 12px;
+      padding: 0.65rem;
+    }
+    .cart-row img {
+      width: 54px;
+      height: 54px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
   <!-- Running NLT Scripture Backdrop -->
   <div class="scripture-bg" aria-hidden="true">
     <div class="scripture-track">
@@ -1584,7 +1697,7 @@
         if (data.usd_to_kes && Number(data.usd_to_kes) > 0) {
           USD_TO_KES = Number(data.usd_to_kes);
           if (typeof renderProducts === "function") renderProducts();
-          if (typeof refreshCheckoutSummary === "function") refreshCheckoutSummary();
+          if (activeProduct && typeof refreshCheckoutSummary === "function") refreshCheckoutSummary();
         }
       }
     } catch (e) {}
