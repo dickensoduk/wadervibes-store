@@ -1439,7 +1439,14 @@
         </button>
         <input type="text" id="cust-city" placeholder="Town / Estate / Area (e.g. Milimani, Westlands, Nyali)" required />
         <input type="text" id="cust-address" placeholder="Street / Building / Preferred Bus Courier Stage" required />
-
+        <!-- Promo / Discount Code Input -->
+        <div style="margin-bottom:0.85rem;">
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="cust-promo" placeholder="Promo Code (e.g. WADER10)" style="margin-bottom:0; text-transform:uppercase; flex:1;" />
+            <button type="button" id="apply-promo-btn" class="btn btn-secondary" style="width:auto; padding:0.65rem 1rem; white-space:nowrap;">Apply</button>
+          </div>
+          <div id="promo-status-msg" style="font-size:0.76rem; margin-top:4px; display:none;"></div>
+        </div>
         <!-- Payment Method Selector -->
         <div class="pay-methods">
           <div class="pay-option selected" id="opt-mpesa" data-method="mpesa">
@@ -1567,7 +1574,21 @@
   const BACKEND_URL = "https://wadervibes-core.onrender.com";
   const API_BASE = BACKEND_URL;
   const PAYSTACK_PUBLIC_KEY = "pk_live_481e93ab1a25495849f6de5800fa2e58eea298b5";
-  const USD_TO_KES = 130;
+  let USD_TO_KES = 130;
+
+  async function syncLiveExchangeRate() {
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/exchange-rate`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.usd_to_kes && Number(data.usd_to_kes) > 0) {
+          USD_TO_KES = Number(data.usd_to_kes);
+          if (typeof renderProducts === "function") renderProducts();
+          if (typeof refreshCheckoutSummary === "function") refreshCheckoutSummary();
+        }
+      }
+    } catch (e) {}
+  }
   let toastTimer = null;
   function showWaderToast(msg, isError = false) {
     const el = document.getElementById("wader-toast");
@@ -2016,6 +2037,11 @@ function setCurrency(curr) {
       activeSize = sizeEl ? sizeEl.value : "Standard";
       const variants = normalizeColorVariants(item);
       const chosen = cardSelectedColors[item.id] || variants[0] || null;
+      appliedPromo = null;
+      const promoIn = document.getElementById("cust-promo");
+      const promoMsg = document.getElementById("promo-status-msg");
+      if (promoIn) promoIn.value = "";
+      if (promoMsg) promoMsg.style.display = "none";
       initModalColorPicker(item, variants, chosen);
       initMultiSizePicker(item, activeSize);
       document.getElementById("modal-item-title").textContent = item.title;
@@ -2110,71 +2136,55 @@ function setCurrency(curr) {
       return BASE_BAKED_DELIVERY_USD; // Halved Nairobi, Mombasa & long-distance (~KES 230)
     }
 
-        let selectedSizeCounts = {};
+            let appliedPromo = null; // { code, discount_type, discount_value, discount_usd }
 
-    function initMultiSizePicker(product, defaultSize) {
-      const sizes = Array.isArray(product.sizes) && product.sizes.length ? product.sizes : ["Standard"];
-      selectedSizeCounts = {};
-      sizes.forEach(s => {
-        selectedSizeCounts[s] = (s === defaultSize) ? 1 : 0;
-      });
-      if (Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0) === 0) {
-        selectedSizeCounts[sizes[0]] = 1;
-      }
-      renderMultiSizeRows();
-    }
-
-    function renderMultiSizeRows() {
-      const container = document.getElementById("multi-size-list");
-      if (!container || !activeProduct) return;
-      const maxStock = Math.max(1, Number(activeProduct.stock_quantity ?? 7));
-      const totalSelected = Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0);
-
-      const badge = document.getElementById("multi-size-total-badge");
-      if (badge) {
-        badge.textContent = `${totalSelected} ${totalSelected === 1 ? "item" : "items"} (${maxStock} in stock)`;
-      }
-
-      container.innerHTML = Object.entries(selectedSizeCounts).map(([sz, count]) => `
-        <div style="display:flex; align-items:center; justify-content:space-between; padding:5px 8px; border-radius:8px; background:${count > 0 ? "rgba(24,178,103,0.14)" : "rgba(255,255,255,0.03)"}; border:1px solid ${count > 0 ? "rgba(24,178,103,0.45)" : "rgba(255,255,255,0.08)"};">
-          <span style="font-size:0.83rem; font-weight:700; color:${count > 0 ? "#bbf7d0" : "var(--text-muted)"};">Size: ${sz}</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <button type="button" onclick="adjustSizeQty('${String(sz).replace(/'/g, "\\'")}', -1)" style="width:26px; height:26px; border-radius:6px; border:1px solid var(--border); background:#0d2618; color:#fff; font-weight:800; cursor:pointer; padding:0;">−</button>
-            <span style="min-width:18px; text-align:center; font-size:0.85rem; font-weight:800; color:#fff;">${count}</span>
-            <button type="button" onclick="adjustSizeQty('${String(sz).replace(/'/g, "\\'")}', 1)" style="width:26px; height:26px; border-radius:6px; border:1px solid var(--border); background:#0d2618; color:#fff; font-weight:800; cursor:pointer; padding:0;">+</button>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function adjustSizeQty(sizeKey, delta) {
+    document.getElementById("apply-promo-btn").addEventListener("click", async () => {
       if (!activeProduct) return;
-      const maxStock = Math.max(1, Number(activeProduct.stock_quantity ?? 7));
-      const totalSelected = Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0);
-      const current = selectedSizeCounts[sizeKey] || 0;
+      const codeInput = document.getElementById("cust-promo");
+      const msgEl = document.getElementById("promo-status-msg");
+      const applyBtn = document.getElementById("apply-promo-btn");
+      const code = (codeInput.value || "").trim().toUpperCase();
 
-      if (delta > 0) {
-        if (totalSelected >= maxStock) return;
-        selectedSizeCounts[sizeKey] = current + 1;
-      } else if (delta < 0) {
-        if (current <= 0 || totalSelected <= 1) return;
-        selectedSizeCounts[sizeKey] = current - 1;
+      if (!code) {
+        appliedPromo = null;
+        msgEl.style.display = "none";
+        refreshCheckoutSummary();
+        return;
       }
 
-      renderMultiSizeRows();
-      refreshCheckoutSummary();
-    }
+      const unitUsd = Number(activeProduct.price_usd || activeProduct.price || 0);
+      const qty = Math.max(1, Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0));
+      const rawSubtotalUsd = +(unitUsd * qty).toFixed(2);
 
-      function getSizeBreakdownSummary() {
-      const entries = Object.entries(selectedSizeCounts).filter(([, c]) => c > 0);
-      let baseSummary = activeSize || "Standard";
-      if (entries.length === 1 && entries[0][1] === 1) {
-        baseSummary = entries[0][0];
-      } else if (entries.length > 0) {
-        baseSummary = entries.map(([sz, c]) => `${c}x ${sz}`).join(", ");
+      applyBtn.disabled = true;
+      applyBtn.textContent = "...";
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/promos/validate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, subtotal_usd: rawSubtotalUsd })
+        });
+        const data = await res.json();
+        msgEl.style.display = "block";
+        if (res.ok && data.valid) {
+          appliedPromo = data;
+          msgEl.style.color = "#7ef9d0";
+          msgEl.textContent = `✓ Code ${data.code} applied (-${formatPrice(data.discount_usd)})`;
+        } else {
+          appliedPromo = null;
+          msgEl.style.color = "#fca5a5";
+          msgEl.textContent = data.error || "Invalid promo code.";
+        }
+        refreshCheckoutSummary();
+      } catch (err) {
+        msgEl.style.display = "block";
+        msgEl.style.color = "#fca5a5";
+        msgEl.textContent = "Could not verify code right now.";
+      } finally {
+        applyBtn.disabled = false;
+        applyBtn.textContent = "Apply";
       }
-      return activeColor ? `${activeColor} — ${baseSummary}` : baseSummary;
-    }
+    });
 
     function getCheckoutTotals() {
       const unitUsd = Number(activeProduct.price_usd || activeProduct.price || 0);
@@ -2184,19 +2194,27 @@ function setCurrency(curr) {
       const county = countyEl ? countyEl.value : "Kisumu";
 
       const rawSubtotalUsd = +(unitUsd * qty).toFixed(2);
-      const qualifiesFree = rawSubtotalUsd >= FREE_DELIVERY_THRESHOLD_USD;
+      let discountUsd = 0;
+      if (appliedPromo) {
+        discountUsd = appliedPromo.discount_type === "fixed"
+          ? +Math.min(rawSubtotalUsd, Number(appliedPromo.discount_value || 0)).toFixed(2)
+          : +(rawSubtotalUsd * (Number(appliedPromo.discount_value || 0) / 100)).toFixed(2);
+      }
+
+      const discountedSubtotalUsd = +Math.max(0, rawSubtotalUsd - discountUsd).toFixed(2);
+      const qualifiesFree = discountedSubtotalUsd >= FREE_DELIVERY_THRESHOLD_USD;
       const actualDeliveryUsd = getDistanceDeliveryUsd(county);
 
       const rebateUsd = qualifiesFree
         ? BASE_BAKED_DELIVERY_USD
-        : +(BASE_BAKED_DELIVERY_USD - actualDeliveryUsd).toFixed(2);
+        : (discountedSubtotalUsd > BASE_BAKED_DELIVERY_USD ? +(BASE_BAKED_DELIVERY_USD - actualDeliveryUsd).toFixed(2) : 0);
 
-      const finalTotalUsd = +Math.max(1, rawSubtotalUsd - rebateUsd).toFixed(2);
+      const finalTotalUsd = +Math.max(0.01, discountedSubtotalUsd - rebateUsd).toFixed(2);
       const orderTitle = qty > 1 ? `${activeProduct.title} (x${qty})` : activeProduct.title;
 
-      return { qty, sizeSummary, county, rawSubtotalUsd, actualDeliveryUsd, rebateUsd, finalTotalUsd, qualifiesFree, orderTitle };
+      return { qty, sizeSummary, county, rawSubtotalUsd, discountUsd, discountedSubtotalUsd, actualDeliveryUsd, rebateUsd, finalTotalUsd, qualifiesFree, orderTitle };
     }
-    
+  
         function isSameDayEligible(product, county, city) {
       if (!product || !product.tag) return false;
       const tag = String(product.tag).toLowerCase();
@@ -2262,7 +2280,8 @@ function setCurrency(curr) {
       if (metaEl) {
         const speedTag = sameDay ? "⚡ Same-Day" : isPreOrder ? "✈️ 7–12 Days Import" : `${county} Courier`;
         const priceTag = qualifiesFree ? "FREE Delivery" : speedTag;
-        metaEl.textContent = `Sizes: ${sizeSummary} • Qty: ${qty} • Total: ${formatPrice(finalTotalUsd)} (${priceTag})`;
+        const promoTag = appliedPromo ? ` • ${appliedPromo.code} Applied` : "";
+        metaEl.textContent = `Sizes: ${sizeSummary} • Qty: ${qty} • Total: ${formatPrice(finalTotalUsd)} (${priceTag}${promoTag})`;
       }
     }
 
@@ -2297,7 +2316,7 @@ function setCurrency(curr) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-                    product_id: activeProduct.id,
+          product_id: activeProduct.id,
           product_title: orderTitle,
           size: sizeSummary,
           quantity: qty,
@@ -2308,7 +2327,9 @@ function setCurrency(curr) {
           shipping_address: shippingAddress,
           city: city,
           county: county,
+          promo_code: appliedPromo ? appliedPromo.code : "",
           order_pin: orderPin
+
         })
       });
 
@@ -2360,6 +2381,7 @@ function setCurrency(curr) {
       shipping_address: shippingAddress,
       city: city,
       county: county,
+      promo_code: appliedPromo ? appliedPromo.code : "",
       order_pin: orderPin
     },
     callback: function(response) {
@@ -2507,6 +2529,7 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
   }
 });
 
+syncLiveExchangeRate();
 loadProducts();
       </script>
 
