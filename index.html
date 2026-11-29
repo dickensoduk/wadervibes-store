@@ -587,12 +587,36 @@
       font-weight: 800;
       animation: lowStockPulse 2.1s ease-in-out infinite;
     }
-    .low-stock-dot {
+     .low-stock-dot {
       width: 6px;
       height: 6px;
       border-radius: 999px;
       background: #fbbf24;
       box-shadow: 0 0 6px #fbbf24;
+    }
+
+    /* Modified Hollow Glowing Lock Pill on Focused Product Card */
+    .price-lock-pill {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at 50% 0%, #0f3822 0%, #07130d 90%);
+      border: 1.5px solid #25e080;
+      color: #7ef9d0;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      box-shadow: 0 0 12px rgba(37, 224, 128, 0.45), inset 0 0 6px rgba(37, 224, 128, 0.2);
+      margin-bottom: 6px;
+    }
+    .card.price-frozen {
+      border-color: #25e080;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.75), 0 0 28px rgba(37, 224, 128, 0.28);
+    }
+    .card.price-frozen .price-lock-pill {
+      display: inline-flex;
     }
 
     /* Tactile Order Button Micro-Interaction */
