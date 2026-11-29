@@ -1796,8 +1796,56 @@
   const API_BASE = BACKEND_URL;
   const PAYSTACK_PUBLIC_KEY = "pk_live_481e93ab1a25495849f6de5800fa2e58eea298b5";
   let USD_TO_KES = 130;
+  let FROZEN_VIEW_PRODUCT_ID = null;
+  let FROZEN_CHECKOUT_RATE = null;
+  let RATE_LOCK_TOKEN = "";
     let WADER_BAG = JSON.parse(localStorage.getItem("wader_bag_v1") || "[]");
     let isCartCheckoutMode = false;
+
+  async function freezeProductViewPrice(productId) {
+    if (String(FROZEN_VIEW_PRODUCT_ID) === String(productId) && FROZEN_CHECKOUT_RATE !== null) return;
+    FROZEN_VIEW_PRODUCT_ID = productId;
+    FROZEN_CHECKOUT_RATE = USD_TO_KES;
+    RATE_LOCK_TOKEN = "";
+
+    document.querySelectorAll(".card[data-product-id]").forEach(c => {
+      c.classList.toggle("price-frozen", String(c.dataset.productId) === String(productId));
+    });
+
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/checkout/lock-rate`, { method: "POST" });
+      if (res.ok) {
+        const data = await res.json();
+        if (String(FROZEN_VIEW_PRODUCT_ID) === String(productId) && data.usd_to_kes && data.lock_token) {
+          FROZEN_CHECKOUT_RATE = Number(data.usd_to_kes);
+          USD_TO_KES = FROZEN_CHECKOUT_RATE;
+          RATE_LOCK_TOKEN = data.lock_token;
+          if (typeof refreshCheckoutSummary === "function") refreshCheckoutSummary();
+        }
+      }
+    } catch (e) {}
+  }
+
+  function releaseFrozenViewPrice() {
+    if (FROZEN_VIEW_PRODUCT_ID === null && FROZEN_CHECKOUT_RATE === null) return;
+    FROZEN_VIEW_PRODUCT_ID = null;
+    FROZEN_CHECKOUT_RATE = null;
+    RATE_LOCK_TOKEN = "";
+    document.querySelectorAll(".card.price-frozen").forEach(c => c.classList.remove("price-frozen"));
+    syncLiveExchangeRate();
+  }
+
+  document.addEventListener("click", (e) => {
+    if (FROZEN_VIEW_PRODUCT_ID === null) return;
+    const modalOpen = ["checkout-modal", "cart-drawer-backdrop", "card-size-modal", "county-picker-modal"]
+      .some(id => document.getElementById(id)?.classList.contains("active"));
+    if (modalOpen) return;
+
+    const clickedCard = e.target.closest(".card[data-product-id]");
+    if (!clickedCard || String(clickedCard.dataset.productId) !== String(FROZEN_VIEW_PRODUCT_ID)) {
+      releaseFrozenViewPrice();
+    }
+  });
 
     function copyTopPromoCode(code, btnEl) {
       navigator.clipboard.writeText(code).then(() => {
@@ -1908,6 +1956,7 @@
 
     function closeCartDrawer() {
       document.getElementById("cart-drawer-backdrop").classList.remove("active");
+      releaseFrozenViewPrice();
     }
 
     function proceedToCartCheckout() {
@@ -1943,6 +1992,10 @@
       if (res.ok) {
         const data = await res.json();
         if (data.usd_to_kes && Number(data.usd_to_kes) > 0) {
+          if (FROZEN_CHECKOUT_RATE !== null) {
+            USD_TO_KES = FROZEN_CHECKOUT_RATE;
+            return;
+          }
           USD_TO_KES = Number(data.usd_to_kes);
           const topBarSpan = document.querySelector("#promo-top-bar span");
           if (topBarSpan) {
