@@ -1537,9 +1537,25 @@
     <form id="wader-comment-form" class="wc-form">
     <input id="c-name" class="wc-input wc-input-name" type="text" maxlength="50" placeholder="Your @handle or name" required />
     <input id="c-verify" class="wc-input wc-input-verify" type="text" maxlength="60" placeholder="Order Ref or Phone (optional - gold crown)" />
+    <input type="hidden" id="c-product" value="" />
+    <button type="button" id="c-product-btn" class="wc-input" onclick="openCommentDropPicker()" style="flex:1 1 190px; text-align:left; cursor:pointer; display:inline-flex; justify-content:space-between; align-items:center; color:#9eb5a7;">
+      <span id="c-product-label">Tag a Drop (Optional)</span>
+      <span>▾</span>
+    </button>
     <input id="c-text" class="wc-input wc-input-text" type="text" maxlength="280" placeholder="Drop your thoughts on the gear..." required />
     <button type="submit" id="wader-post-btn">Post</button>
   </form>
+
+  <!-- Native Drop Tag Picker Modal for Drop Talk -->
+  <div class="modal-backdrop" id="comment-drop-modal" onclick="if(event.target===this) closeNativePicker('comment-drop-modal')">
+    <div class="modal" style="max-width:380px; max-height:78vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; color:#bbf7d0;">Tag a Specific Drop</h3>
+        <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeNativePicker('comment-drop-modal')">✕</button>
+      </div>
+      <div id="comment-drop-options"></div>
+    </div>
+  </div>
 
 
   <div id="wader-comment-status"></div>
