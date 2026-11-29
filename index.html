@@ -3594,16 +3594,45 @@ try {
     }
   }
 
-    async function handleCommentSubmit(e) {
+  window.openCommentDropPicker = function () {
+    const listEl = document.getElementById("comment-drop-options");
+    const current = (document.getElementById("c-product")?.value || "").trim();
+    if (!listEl) return;
+
+    const items = Array.isArray(window.ALL_PRODUCTS) ? window.ALL_PRODUCTS : (typeof ALL_PRODUCTS !== "undefined" ? ALL_PRODUCTS : []);
+    listEl.innerHTML = [
+      `<div class="native-option-item ${!current ? "active" : ""}" onclick="selectCommentDrop('')">General Store Vibe (No specific drop)</div>`,
+      ...items.map(p => {
+        const title = String(p.title || "").trim();
+        const safeAttr = escapeHTML(title).replace(/'/g, "\\'");
+        return `<div class="native-option-item ${current === title ? "active" : ""}" onclick="selectCommentDrop('${safeAttr}')">${escapeHTML(title)}</div>`;
+      })
+    ].join("");
+    openNativePicker("comment-drop-modal");
+  };
+
+  window.selectCommentDrop = function (title) {
+    const hidden = document.getElementById("c-product");
+    const label = document.getElementById("c-product-label");
+    const btn = document.getElementById("c-product-btn");
+    if (hidden) hidden.value = title;
+    if (label) label.textContent = title ? `Re: ${title}` : "Tag a Drop (Optional)";
+    if (btn) btn.style.color = title ? "#7ef9d0" : "#9eb5a7";
+    closeNativePicker("comment-drop-modal");
+  };
+
+  async function handleCommentSubmit(e) {
     e.preventDefault();
     const section = document.getElementById("wader-community-section");
     const nameInput = section?.querySelector("#c-name");
     const verifyInput = section?.querySelector("#c-verify");
+    const productInput = section?.querySelector("#c-product");
     const textInput = section?.querySelector("#c-text");
     const btn = section?.querySelector("#wader-post-btn");
 
     const customer_name = (nameInput?.value || "").trim();
     const verify_token = (verifyInput?.value || "").trim();
+    const product_title = (productInput?.value || "").trim();
     const comment = (textInput?.value || "").trim();
 
     if (!customer_name || !comment) {
@@ -3619,7 +3648,7 @@ try {
       const res = await fetch(COMMENTS_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customer_name, comment, verify_token })
+        body: JSON.stringify({ customer_name, comment, verify_token, product_title })
       });
       const data = await res.json().catch(() => ({}));
 
@@ -3630,7 +3659,7 @@ try {
 
       textInput.value = "";
       if (verifyInput) verifyInput.value = "";
-
+      window.selectCommentDrop("");
       if (verify_token && data.verified) {
         showCommentStatus("Posted with Verified Delivered Gold Crown!", false);
       } else if (verify_token && !data.verified) {
