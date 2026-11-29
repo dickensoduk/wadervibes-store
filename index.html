@@ -2337,12 +2337,14 @@ function setCurrency(curr) {
       initModalColorPicker(item, variants, chosen);
       initMultiSizePicker(item, activeSize);
       document.getElementById("modal-item-title").textContent = item.title;
-      refreshCheckoutSummary();
+            refreshCheckoutSummary();
       updatePaymentEligibility();
       document.getElementById("checkout-modal").classList.add("active");
     });
   });
-        function updatePaymentEligibility() {
+}
+
+function updatePaymentEligibility() {
       const county = document.getElementById("cust-county").value;
       const city = (document.getElementById("cust-city")?.value || "").trim();
       const isPodEligible = isSameDayEligible(activeProduct, county, city);
@@ -2501,7 +2503,6 @@ function setCurrency(curr) {
         ? `WADER Bag (${WADER_BAG.length} Drops, x${qty})`
         : (qty > 1 ? `${activeProduct.title} (x${qty})` : activeProduct.title);
 
-      const rawSubtotalUsd = +(unitUsd * qty).toFixed(2);
       let discountUsd = 0;
       if (appliedPromo) {
         discountUsd = appliedPromo.discount_type === "fixed"
@@ -2518,7 +2519,6 @@ function setCurrency(curr) {
         : (discountedSubtotalUsd > BASE_BAKED_DELIVERY_USD ? +(BASE_BAKED_DELIVERY_USD - actualDeliveryUsd).toFixed(2) : 0);
 
       const finalTotalUsd = +Math.max(0.01, discountedSubtotalUsd - rebateUsd).toFixed(2);
-      const orderTitle = qty > 1 ? `${activeProduct.title} (x${qty})` : activeProduct.title;
 
       return { qty, sizeSummary, county, rawSubtotalUsd, discountUsd, discountedSubtotalUsd, actualDeliveryUsd, rebateUsd, finalTotalUsd, qualifiesFree, orderTitle };
     }
