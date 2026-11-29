@@ -75,6 +75,43 @@
   color: #07130d;
   box-shadow: 0 0 14px rgba(29, 178, 103, 0.4);
 }
+.seller-spot-pills {
+  max-width: 1200px;
+  margin: -0.45rem auto 1.15rem;
+  padding: 0 5%;
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.seller-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.36rem 0.88rem;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 224, 128, 0.32);
+  background: radial-gradient(ellipse at 50% 0%, rgba(15, 56, 34, 0.75) 0%, rgba(7, 19, 13, 0.92) 90%);
+  color: #7ef9d0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.seller-pill-btn:hover {
+  border-color: #25e080;
+  box-shadow: 0 0 12px rgba(37, 224, 128, 0.35);
+}
+.seller-pill-btn.active {
+  background: #18b267;
+  border-color: #25e080;
+  color: #04110a;
+  box-shadow: 0 0 14px rgba(37, 224, 128, 0.5);
+}
+.seller-pill-btn.active svg {
+  stroke: #04110a !important;
+  filter: none !important;
+}
 /* --- Hollow Glowing Stars & Rating Pill --- */
 .product-rating-pill {
   display: inline-flex;
@@ -1186,7 +1223,8 @@
   </div>
   <!-- Promotional Announcement Bar -->
   <div class="promo-top-bar" id="promo-top-bar">
-    <span>🔥 FREE Nationwide Delivery on orders ≥ KES 3,250 ($25) &bull; Tap to copy code:</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px rgba(252,211,77,0.8));flex-shrink:0;"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+    <span>FREE Nationwide Delivery on orders ≥ KES 3,250 ($25) &bull; Tap to copy code:</span>
     <button type="button" class="promo-code-pill" onclick="copyTopPromoCode('THIS_IS_US', this)">THIS_IS_US</button>
   </div>
     <header>
@@ -1231,7 +1269,8 @@
         </svg>
       </button>
       <button type="button" id="open-cart-btn" class="cart-header-btn" onclick="openCartDrawer()" aria-label="Open Shopping Bag">
-        <span>🛍️ Bag</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(37,224,128,0.75));"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span>Bag</span>
         <span class="cart-badge-count" id="header-cart-count">0</span>
       </button>
       <div id="curr-switch" style="display:inline-flex;background:rgba(7,19,13,.9);border:1px solid rgba(24,178,103,.35);border-radius:999px;padding:2px;">
@@ -1270,6 +1309,9 @@
       <input type="text" id="search-input" placeholder="Search drop # or item name..." />
     </div>
   </div>
+
+  <!-- Dynamic Partner Seller Shop Pills -->
+  <div class="seller-spot-pills" id="seller-spot-pills" aria-label="Filter by Partner Shop"></div>
 
     <main class="grid" id="product-grid">
     <div style="grid-column:1/-1; text-align:center; padding:3rem 1rem; color:var(--text-muted); font-size:0.95rem;">
@@ -1650,7 +1692,10 @@
   <div class="cart-drawer-backdrop" id="cart-drawer-backdrop" onclick="if(event.target===this) closeCartDrawer()">
     <div class="cart-drawer">
       <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:0.75rem; border-bottom:1px solid var(--border);">
-        <h2 style="font-size:1.2rem; color:#bbf7d0; margin:0;">🛍️ Your @king_wader Bag</h2>
+        <h2 style="font-size:1.15rem; color:#bbf7d0; margin:0; display:inline-flex; align-items:center; gap:8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px rgba(37,224,128,0.75));"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+          Your @king_wader Bag
+        </h2>
         <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeCartDrawer()">✕</button>
       </div>
       <div class="cart-items-scroll" id="cart-items-list"></div>
@@ -1762,7 +1807,10 @@
   <div class="modal-backdrop" id="customer-guide-modal" onclick="if(event.target===this) closeNativePicker('customer-guide-modal')">
     <div class="modal" style="max-width:440px; max-height:85vh; overflow-y:auto;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-        <h3 style="margin:0; color:#bbf7d0;">👑 How to Shop @king_wader</h3>
+        <h3 style="margin:0; color:#bbf7d0; display:inline-flex; align-items:center; gap:8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px rgba(37,224,128,0.75));"><path d="M2 18L4.5 7.5L9.5 12L12 5L14.5 12L19.5 7.5L22 18H2Z"/><path d="M3 21H21"/></svg>
+          How to Shop @king_wader
+        </h3>
         <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeNativePicker('customer-guide-modal')">✕</button>
       </div>
       <div style="display:flex; flex-direction:column; gap:10px; font-size:0.84rem; color:#e8f5ee; line-height:1.5;">
@@ -2000,7 +2048,7 @@
           const topBarSpan = document.querySelector("#promo-top-bar span");
           if (topBarSpan) {
             const liveThresholdKes = Math.round((FREE_DELIVERY_THRESHOLD_USD * USD_TO_KES) / 10) * 10;
-            topBarSpan.textContent = `🔥 FREE Nationwide Delivery on orders ≥ KES ${liveThresholdKes.toLocaleString()} ($${FREE_DELIVERY_THRESHOLD_USD}) • Tap to copy code:`;
+            topBarSpan.textContent = `FREE Nationwide Delivery on orders ≥ KES ${liveThresholdKes.toLocaleString()} ($${FREE_DELIVERY_THRESHOLD_USD}) • Tap to copy code:`;
           }
           if (typeof renderProducts === "function") renderProducts();
           if (activeProduct && typeof refreshCheckoutSummary === "function") refreshCheckoutSummary();
@@ -2152,7 +2200,54 @@ function setCurrency(curr) {
 
     let ALL_PRODUCTS = [];
     let activeCategory = "all";
+    let activeSellerShop = "all";
     let activeProduct = null;
+
+    const SVG_CROWN_SM = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(37,224,128,0.7));flex-shrink:0;"><path d="M2 18L4.5 7.5L9.5 12L12 5L14.5 12L19.5 7.5L22 18H2Z"/><path d="M3 21H21"/></svg>`;
+    const SVG_SHOP_SM = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(37,224,128,0.7));flex-shrink:0;"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>`;
+
+    function setSellerShopFilter(shopKey) {
+      activeSellerShop = shopKey;
+      renderSellerPills();
+      renderProducts();
+    }
+
+    function renderSellerPills() {
+      const wrap = document.getElementById("seller-spot-pills");
+      if (!wrap) return;
+
+      const partnerShops = Array.from(
+        new Set(
+          ALL_PRODUCTS
+            .map(p => String(p.seller_shop_name || "").trim())
+            .filter(Boolean)
+        )
+      );
+
+      if (partnerShops.length === 0) {
+        activeSellerShop = "all";
+        wrap.style.display = "none";
+        wrap.innerHTML = "";
+        return;
+      }
+
+      if (activeSellerShop !== "all" && activeSellerShop !== "official" && !partnerShops.includes(activeSellerShop)) {
+        activeSellerShop = "all";
+      }
+
+      wrap.style.display = "flex";
+      const pills = [
+        `<span style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-right:2px;">Spots:</span>`,
+        `<button type="button" class="seller-pill-btn ${activeSellerShop === "all" ? "active" : ""}" onclick="setSellerShopFilter('all')">All Spots</button>`,
+        `<button type="button" class="seller-pill-btn ${activeSellerShop === "official" ? "active" : ""}" onclick="setSellerShopFilter('official')">${SVG_CROWN_SM} Official @king_wader</button>`,
+        ...partnerShops.map(shop => {
+          const safeAttr = escapeHTML(shop).replace(/'/g, "\\'");
+          const isAct = activeSellerShop === shop;
+          return `<button type="button" class="seller-pill-btn ${isAct ? "active" : ""}" onclick="setSellerShopFilter('${safeAttr}')">${SVG_SHOP_SM} ${escapeHTML(shop)}</button>`;
+        })
+      ];
+      wrap.innerHTML = pills.join("");
+    }
     let activeSize = null;
     let selectedPayMethod = "mpesa";
     let activeColor = "";
@@ -2410,6 +2505,7 @@ function setCurrency(curr) {
   } catch (err) {
     ALL_PRODUCTS = [];
   }
+    renderSellerPills();
     renderProducts();
   if (typeof loadRatings === "function") loadRatings();
 }
@@ -2428,16 +2524,22 @@ function setCurrency(curr) {
       ...item,
       dropNumber: String(idx + 1).padStart(2, "0"),
       resolvedCategory: inferCategory(item)
-    })).filter(item => {
+    }).filter(item => {
       const activeCat = (activeCategory || "all").trim().toLowerCase();
       const itemCat = (item.resolvedCategory || "").trim().toLowerCase();
       const matchesCat = activeCat === "all" || itemCat === activeCat;
+      const shopName = String(item.seller_shop_name || "").trim();
+      const matchesSeller =
+        activeSellerShop === "all" ||
+        (activeSellerShop === "official" && !shopName) ||
+        shopName === activeSellerShop;
       const matchesQuery = !query ||
         (item.title || "").toLowerCase().includes(query) ||
         (item.description || "").toLowerCase().includes(query) ||
+        shopName.toLowerCase().includes(query) ||
         `#${item.dropNumber}`.includes(query) ||
         item.dropNumber === query;
-      return matchesCat && matchesQuery;
+      return matchesCat && matchesSeller && matchesQuery;
     });
 
       if (filtered.length === 0) {
@@ -2500,7 +2602,7 @@ function setCurrency(curr) {
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           Price Locked
         </span>
-        ${item.seller_shop_name ? `<div style="font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:2px;">🏪 Spot by ${escapeHTML(item.seller_shop_name)}</div>` : ""}
+        ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Spot by ${escapeHTML(item.seller_shop_name)}</div>` : ""}
         <h2 class="card-title">${safeTitle}</h2>
         ${swatchesHTML}
         ${!isAffiliate && typeof getRatingPillHTML === "function" ? getRatingPillHTML(item.title) : ""}
@@ -2802,17 +2904,21 @@ function updatePaymentEligibility() {
       const banner = document.getElementById("delivery-banner");
       const metaEl = document.getElementById("modal-item-meta");
 
+      const svgBolt = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;filter:drop-shadow(0 0 5px rgba(252,211,77,0.8));"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+      const svgPlane = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;filter:drop-shadow(0 0 5px rgba(125,211,252,0.75));"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>`;
+      const svgBox = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;filter:drop-shadow(0 0 5px rgba(37,224,128,0.75));"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`;
+
       if (banner) {
         const speedPrefix = sameDay
-          ? `⚡ <strong>Same-Day Rider Dispatch</strong> available in <strong>${cityVal || county}</strong>! `
+          ? `${svgBolt} <strong>Same-Day Rider Dispatch</strong> available in <strong>${cityVal || county}</strong>! `
           : isPreOrder
-            ? `✈️ <strong>7–12 Working Days</strong> imported drop delivery to <strong>${county}</strong>. `
-            : `📦 <strong>2–5 Working Days</strong> nationwide courier to <strong>${county}</strong>. `;
+            ? `${svgPlane} <strong>7–12 Working Days</strong> imported drop delivery to <strong>${county}</strong>. `
+            : `${svgBox} <strong>2–5 Working Days</strong> nationwide courier to <strong>${county}</strong>. `;
 
         if (qualifiesFree) {
           banner.style.background = "rgba(16,185,129,0.18)";
           banner.style.borderColor = "#10b981";
-          banner.innerHTML = `${speedPrefix}🎉 <strong>FREE Delivery!</strong> (${formatPrice(rebateUsd)} baked-in shipping removed for ordering ≥ ${formatPrice(FREE_DELIVERY_THRESHOLD_USD)})`;
+          banner.innerHTML = `${speedPrefix}<strong>FREE Delivery Unlocked!</strong> (${formatPrice(rebateUsd)} baked-in shipping removed for ordering ≥ ${formatPrice(FREE_DELIVERY_THRESHOLD_USD)})`;
         } else {
           const remainingUsd = +Math.max(0.01, FREE_DELIVERY_THRESHOLD_USD - discountedSubtotalUsd).toFixed(2);
           const distNote = rebateUsd > 0
@@ -2825,12 +2931,11 @@ function updatePaymentEligibility() {
       }
 
       if (metaEl) {
-        const speedTag = sameDay ? "⚡ Same-Day" : isPreOrder ? "✈️ 7–12 Days Import" : `${county} Courier`;
+        const speedTag = sameDay ? "Same-Day" : isPreOrder ? "7–12 Days Import" : `${county} Courier`;
         const priceTag = qualifiesFree ? "FREE Delivery" : speedTag;
         const promoTag = appliedPromo ? ` • ${appliedPromo.code} Applied` : "";
         metaEl.textContent = `Sizes: ${sizeSummary} • Qty: ${qty} • Total: ${formatPrice(finalTotalUsd)} (${priceTag}${promoTag})`;
       }
-    }
 
     document.getElementById("cust-city").addEventListener("input", () => {
       updatePaymentEligibility();
