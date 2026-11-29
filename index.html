@@ -2005,6 +2005,7 @@ function setCurrency(curr) {
     btnUsd.style.color = curr === "USD" ? "#04110a" : "#9eb3a7";
   }
   if (typeof renderProducts === "function") renderProducts();
+  if (typeof renderCartDrawer === "function") renderCartDrawer();
 }
 
     let ALL_PRODUCTS = [];
