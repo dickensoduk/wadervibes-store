@@ -2045,7 +2045,84 @@ function setCurrency(curr) {
     let selectedPayMethod = "mpesa";
     let activeColor = "";
     const cardSelectedColors = {};
+    let selectedSizeCounts = {};
 
+    function initMultiSizePicker(item, defaultSize) {
+      selectedSizeCounts = {};
+      const sizes = Array.isArray(item.sizes) && item.sizes.length ? item.sizes : ["Standard"];
+      const initial = sizes.includes(defaultSize) ? defaultSize : sizes[0];
+      selectedSizeCounts[initial] = 1;
+      renderMultiSizeList(item);
+    }
+
+    function renderMultiSizeList(item) {
+      const listEl = document.getElementById("multi-size-list");
+      const badgeEl = document.getElementById("multi-size-total-badge");
+      if (!listEl) return;
+
+      const sizes = Array.isArray(item.sizes) && item.sizes.length ? item.sizes : ["Standard"];
+      const maxStock = Math.max(1, Number(item.stock_quantity ?? 7));
+      const totalSelected = Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0);
+
+      if (badgeEl) {
+        badgeEl.textContent = `${totalSelected} ${totalSelected === 1 ? "item" : "items"} (Max ${maxStock})`;
+      }
+
+      listEl.innerHTML = sizes.map(sz => {
+        const count = Number(selectedSizeCounts[sz] || 0);
+        const safeSz = escapeHTML(sz);
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 8px; border-radius:8px; background:${count > 0 ? "rgba(24,178,103,0.14)" : "rgba(255,255,255,0.03)"}; border:1px solid ${count > 0 ? "rgba(37,224,128,0.4)" : "transparent"};">
+            <span style="font-size:0.82rem; font-weight:700; color:${count > 0 ? "#7ef9d0" : "var(--text-main)"};">Size: ${safeSz}</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button type="button" onclick="adjustMultiSizeQty('${safeSz.replace(/'/g, "\\'")}', -1)"
+                style="width:24px; height:24px; border-radius:6px; border:1px solid var(--border); background:#0d2618; color:#fff; font-weight:800; cursor:pointer;">−</button>
+              <span style="font-size:0.84rem; font-weight:800; min-width:16px; text-align:center;">${count}</span>
+              <button type="button" onclick="adjustMultiSizeQty('${safeSz.replace(/'/g, "\\'")}', 1)"
+                style="width:24px; height:24px; border-radius:6px; border:1px solid var(--border); background:#0d2618; color:#fff; font-weight:800; cursor:pointer;">+</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function adjustMultiSizeQty(sizeLabel, delta) {
+      if (!activeProduct) return;
+      const maxStock = Math.max(1, Number(activeProduct.stock_quantity ?? 7));
+      const totalSelected = Object.values(selectedSizeCounts).reduce((a, b) => a + b, 0);
+      const current = Number(selectedSizeCounts[sizeLabel] || 0);
+
+      if (delta > 0) {
+        if (totalSelected >= maxStock) {
+          showWaderToast(`Only ${maxStock} unit(s) available in stock.`, true);
+          return;
+        }
+        selectedSizeCounts[sizeLabel] = current + 1;
+      } else if (delta < 0) {
+        if (totalSelected <= 1 && current === 1) {
+          showWaderToast("At least 1 size must be selected.", true);
+          return;
+        }
+        if (current > 1) {
+          selectedSizeCounts[sizeLabel] = current - 1;
+        } else {
+          delete selectedSizeCounts[sizeLabel];
+        }
+      }
+
+      renderMultiSizeList(activeProduct);
+      refreshCheckoutSummary();
+    }
+
+    function getSizeBreakdownSummary() {
+      const entries = Object.entries(selectedSizeCounts).filter(([, qty]) => qty > 0);
+      if (!entries.length) return activeSize || "Standard";
+      const colorPrefix = activeColor ? `${activeColor} — ` : "";
+      if (entries.length === 1 && entries[0][1] === 1) {
+        return `${colorPrefix}${entries[0][0]}`;
+      }
+      return colorPrefix + entries.map(([sz, qty]) => `${qty}x ${sz}`).join(", ");
+    }
     const COLOR_HEX_MAP = {
       "black": "#111315",
       "white": "#f8fafc",
