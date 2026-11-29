@@ -217,7 +217,7 @@
       content: "";
       position: absolute;
       top: 0;
-      left: 180px;
+      left: 220px;
       right: 0;
       height: 1px;
       background: linear-gradient(90deg, rgba(37, 224, 128, 0.85) 0%, rgba(37, 224, 128, 0.45) 75%, rgba(37, 224, 128, 0.15) 100%);
@@ -227,21 +227,32 @@
     .brand {
       position: relative;
       z-index: 65;
-      margin-top: -1.65rem;
+      margin-top: -1.8rem;
+      height: 70px;
       display: inline-flex;
       align-items: center;
-      gap: 0.65rem;
-      font-size: 1.62rem;
-      font-weight: 900;
-      letter-spacing: 0.1em;
-      line-height: 1.1;
+      gap: 0.72rem;
+      font-family: "Syne", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1;
       color: var(--text-main);
       text-decoration: none;
     }
+
+    .brand span {
+      display: inline-block;
+      transform: scaleY(1.16);
+      transform-origin: center;
+    }
+
     .crown-icon {
-      width: 28px;
-      height: 28px;
+      width: 34px;
+      height: 36px;
+      flex-shrink: 0;
       color: var(--accent);
+      filter: drop-shadow(0 0 8px rgba(24, 178, 103, 0.35));
       transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.35s ease;
     }
     .brand:hover .crown-icon {
@@ -1027,7 +1038,7 @@
       text-align: center;
       font-size: 0.78rem;
       font-weight: 700;
-      padding: 0.5rem 1.25rem 0.5rem 184px;
+      padding: 0.5rem 1.25rem 0.5rem 224px;
       display: flex;
       align-items: center;
       justify-content: center;
