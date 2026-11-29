@@ -2524,7 +2524,7 @@ function setCurrency(curr) {
       ...item,
       dropNumber: String(idx + 1).padStart(2, "0"),
       resolvedCategory: inferCategory(item)
-    }).filter(item => {
+    })).filter(item => {
       const activeCat = (activeCategory || "all").trim().toLowerCase();
       const itemCat = (item.resolvedCategory || "").trim().toLowerCase();
       const matchesCat = activeCat === "all" || itemCat === activeCat;
@@ -2936,6 +2936,7 @@ function updatePaymentEligibility() {
         const promoTag = appliedPromo ? ` • ${appliedPromo.code} Applied` : "";
         metaEl.textContent = `Sizes: ${sizeSummary} • Qty: ${qty} • Total: ${formatPrice(finalTotalUsd)} (${priceTag}${promoTag})`;
       }
+    }
 
     document.getElementById("cust-city").addEventListener("input", () => {
       updatePaymentEligibility();
