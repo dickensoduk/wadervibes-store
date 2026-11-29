@@ -3498,12 +3498,17 @@ try {
       ? `<span title="Verified Delivered Customer" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:rgba(251,191,36,0.12);border:1px solid rgba(252,211,77,0.7);box-shadow:0 0 8px rgba(251,191,36,0.45);margin-left:6px;vertical-align:middle;">${CROWN_SVG}</span>`
       : "";
 
+    const taggedDropHTML = c.product_title
+      ? `<div style="display:inline-block; margin-bottom:6px; padding:2px 8px; border-radius:999px; background:rgba(37,224,128,0.12); border:1px solid rgba(37,224,128,0.35); color:#7ef9d0; font-size:11px; font-weight:700;">Re: ${escapeHTML(c.product_title)}</div>`
+      : "";
+
     return `
       <div class="wc-card">
         <div class="wc-card-header">
           <span style="display:inline-flex;align-items:center;">${escapeHTML(c.customer_name)}${badgeHTML}</span>
           <span style="color:#9eb5a7;font-weight:400;">${escapeHTML((c.created_at || "").slice(0, 10))}</span>
         </div>
+        ${taggedDropHTML}
         <div class="wc-card-body">${escapeHTML(c.comment)}</div>
         <div class="wc-actions">
           <button type="button" data-cid="${c.id}" data-vote="like" class="wader-vote-btn wc-vote-like">
