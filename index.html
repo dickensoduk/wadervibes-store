@@ -531,7 +531,7 @@
       max-width: 1200px;
       margin: 0 auto;
     }
-      .card {
+    .card {
       background: linear-gradient(180deg, rgba(11, 34, 21, 0.92) 0%, rgba(6, 22, 13, 0.96) 100%);
       border: 1px solid rgba(37, 224, 128, 0.28);
       border-radius: 18px;
@@ -1192,7 +1192,9 @@
           <ellipse cx="16.2" cy="10.8" rx="1.5" ry="2.8" fill="#b91c1c" stroke="#ffffff" stroke-width="0.75" />
         </svg>
       </span>
-
+      <button type="button" class="nav-badge" onclick="openNativePicker('customer-guide-modal')" aria-label="How to Use Store">
+        <span class="chip-text">How to Use</span>
+      </button>
       <button type="button" id="open-track-header" class="track-order-chip" aria-label="Track Order">
         <span class="chip-text">Track Order</span>
         <svg class="modified-truck-icon" viewBox="0 0 28 24" aria-hidden="true">
@@ -1731,7 +1733,34 @@
       </form>
     </div>
   </div>
-
+  <!-- Native Customer How-To Guide Modal -->
+  <div class="modal-backdrop" id="customer-guide-modal" onclick="if(event.target===this) closeNativePicker('customer-guide-modal')">
+    <div class="modal" style="max-width:440px; max-height:85vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; color:#bbf7d0;">👑 How to Shop @king_wader</h3>
+        <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeNativePicker('customer-guide-modal')">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:0.84rem; color:#e8f5ee; line-height:1.5;">
+        <div style="background:#04110a; border:1px solid rgba(37,224,128,0.28); border-radius:10px; padding:10px 12px;">
+          <strong style="color:#7ef9d0;">1. Pick Drops, Colors &amp; Sizes</strong><br>
+          Tap color dots on any card to preview variants. Use <strong>+ Bag</strong> to bundle multiple drops or <strong>Order Now</strong> to mix sizes in one order. Switch between <strong>KES</strong> and <strong>USD</strong> anytime at the top.
+        </div>
+        <div style="background:#04110a; border:1px solid rgba(37,224,128,0.28); border-radius:10px; padding:10px 12px;">
+          <strong style="color:#7ef9d0;">2. Promo Codes &amp; Free Delivery</strong><br>
+          Tap the code in the top banner to copy it and paste at checkout. Orders of <strong>$25+</strong> automatically unlock <strong>100% FREE nationwide delivery</strong>.
+        </div>
+        <div style="background:#04110a; border:1px solid rgba(37,224,128,0.28); border-radius:10px; padding:10px 12px;">
+          <strong style="color:#7ef9d0;">3. Payment &amp; Local Hubs</strong><br>
+          Pay instantly via <strong>M-Pesa Express / Card</strong> across all 47 counties. If every item in your order is at a local hub in your city (e.g., <em>Kisumu Hub • Same-Day</em>), <strong>Pay on Delivery</strong> unlocks automatically.
+        </div>
+        <div style="background:#04110a; border:1px solid rgba(37,224,128,0.28); border-radius:10px; padding:10px 12px;">
+          <strong style="color:#7ef9d0;">4. Save Your Secret Order PIN</strong><br>
+          Remember or screenshot your <strong>exact Full Name</strong> and <strong>Secret Order PIN</strong> from checkout—you need both to unlock <strong>Track Order</strong>, cancel before dispatch, or leave a verified star rating after delivery.
+        </div>
+      </div>
+      <button type="button" class="btn" style="margin-top:14px;" onclick="closeNativePicker('customer-guide-modal')">Got It ✓</button>
+    </div>
+  </div>
   <!-- Native Toast Notification -->
   <div id="wader-toast" role="status" aria-live="polite"></div>
 
