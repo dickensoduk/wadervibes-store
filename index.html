@@ -2631,7 +2631,7 @@ function updatePaymentEligibility() {
       return { qty, sizeSummary, county, rawSubtotalUsd, discountUsd, discountedSubtotalUsd, actualDeliveryUsd, rebateUsd, finalTotalUsd, qualifiesFree, orderTitle };
     }
   
-        function isSameDayEligible(product, county, city) {
+      function _singleItemSameDay(product, county, city) {
       if (!product || !product.tag) return false;
       const tag = String(product.tag).toLowerCase();
       if (!tag.includes("same-day") && !tag.includes("hub")) return false;
@@ -2656,7 +2656,17 @@ function updatePaymentEligibility() {
       return false;
     }
 
-     function isPreOrderDrop(product) {
+    function isSameDayEligible(product, county, city) {
+      if (isCartCheckoutMode && WADER_BAG.length > 0) {
+        return WADER_BAG.every(bagItem => _singleItemSameDay(bagItem, county, city));
+      }
+      return _singleItemSameDay(product, county, city);
+    }
+
+    function isPreOrderDrop(product) {
+      if (isCartCheckoutMode && WADER_BAG.length > 0) {
+        return WADER_BAG.some(bagItem => String(bagItem.tag || "").toLowerCase().match(/pre-order|preorder|import/));
+      }
       if (!product || !product.tag) return false;
       const tag = String(product.tag).toLowerCase();
       return tag.includes("pre-order") || tag.includes("preorder") || tag.includes("import");
@@ -2664,7 +2674,7 @@ function updatePaymentEligibility() {
 
     function refreshCheckoutSummary() {
       if (!activeProduct) return;
-      const { qty, sizeSummary, county, rawSubtotalUsd, actualDeliveryUsd, rebateUsd, finalTotalUsd, qualifiesFree } = getCheckoutTotals();
+      const { qty, sizeSummary, county, discountedSubtotalUsd, actualDeliveryUsd, rebateUsd, finalTotalUsd, qualifiesFree } = getCheckoutTotals();
       const cityVal = (document.getElementById("cust-city")?.value || "").trim();
       const sameDay = isSameDayEligible(activeProduct, county, cityVal);
       const isPreOrder = isPreOrderDrop(activeProduct);
@@ -2683,7 +2693,7 @@ function updatePaymentEligibility() {
           banner.style.borderColor = "#10b981";
           banner.innerHTML = `${speedPrefix}🎉 <strong>FREE Delivery!</strong> (${formatPrice(rebateUsd)} baked-in shipping removed for ordering ≥ ${formatPrice(FREE_DELIVERY_THRESHOLD_USD)})`;
         } else {
-          const remainingUsd = +(FREE_DELIVERY_THRESHOLD_USD - rawSubtotalUsd).toFixed(2);
+          const remainingUsd = +Math.max(0.01, FREE_DELIVERY_THRESHOLD_USD - discountedSubtotalUsd).toFixed(2);
           const distNote = rebateUsd > 0
             ? `Rate: <strong>${formatPrice(actualDeliveryUsd)}</strong> (saved <strong>${formatPrice(rebateUsd)}</strong>)`
             : `Rate: <strong>${formatPrice(actualDeliveryUsd)}</strong> (included)`;
