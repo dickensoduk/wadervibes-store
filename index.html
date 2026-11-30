@@ -3580,8 +3580,9 @@ loadRatings();
       ? `<span title="Verified Delivered Customer" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:rgba(251,191,36,0.12);border:1px solid rgba(252,211,77,0.7);box-shadow:0 0 8px rgba(251,191,36,0.45);margin-left:6px;vertical-align:middle;">${CROWN_SVG}</span>`
       : "";
 
+    const taggedShopSuffix = c.tagged_shop_name ? ` (${c.tagged_shop_name})` : "";
     const taggedDropHTML = c.product_title
-      ? `<div style="display:inline-block; margin-bottom:6px; padding:2px 8px; border-radius:999px; background:rgba(37,224,128,0.12); border:1px solid rgba(37,224,128,0.35); color:#7ef9d0; font-size:11px; font-weight:700;">Re: ${escapeHTML(c.product_title)}</div>`
+      ? `<div style="display:inline-block; margin-bottom:6px; padding:2px 8px; border-radius:999px; background:rgba(37,224,128,0.12); border:1px solid rgba(37,224,128,0.35); color:#7ef9d0; font-size:11px; font-weight:700;">Re: ${escapeHTML(c.product_title + taggedShopSuffix)}</div>`
       : "";
 
     const sellerReplyHTML = c.seller_reply
@@ -3691,27 +3692,34 @@ loadRatings();
 
   window.openCommentDropPicker = function () {
     const listEl = document.getElementById("comment-drop-options");
-    const current = (document.getElementById("c-product")?.value || "").trim();
+    const currentId = (document.getElementById("c-product-id")?.value || "").trim();
     if (!listEl) return;
 
     const items = Array.isArray(window.ALL_PRODUCTS) ? window.ALL_PRODUCTS : (typeof ALL_PRODUCTS !== "undefined" ? ALL_PRODUCTS : []);
     listEl.innerHTML = [
-      `<div class="native-option-item ${!current ? "active" : ""}" onclick="selectCommentDrop('')">General Store Vibe (No specific drop)</div>`,
+      `<div class="native-option-item ${!currentId ? "active" : ""}" onclick="selectCommentDrop('', '', '')">General Store Vibe (No specific drop)</div>`,
       ...items.map(p => {
+        const pid = String(p.id || "");
         const title = String(p.title || "").trim();
-        const safeAttr = escapeHTML(title).replace(/'/g, "\\'");
-        return `<div class="native-option-item ${current === title ? "active" : ""}" onclick="selectCommentDrop('${safeAttr}')">${escapeHTML(title)}</div>`;
+        const shop = String(p.seller_shop_name || "@king_wader").trim();
+        const displayLabel = `${title} (${shop})`;
+        const safeTitle = escapeHTML(title).replace(/'/g, "\\'");
+        const safeShop = escapeHTML(shop).replace(/'/g, "\\'");
+        return `<div class="native-option-item ${currentId === pid ? "active" : ""}" onclick="selectCommentDrop('${pid}', '${safeTitle}', '${safeShop}')">${escapeHTML(displayLabel)}</div>`;
       })
     ].join("");
     openNativePicker("comment-drop-modal");
   };
 
-  window.selectCommentDrop = function (title) {
-    const hidden = document.getElementById("c-product");
+  window.selectCommentDrop = function (pid, title, shopName) {
+    const hiddenId = document.getElementById("c-product-id");
+    const hiddenTitle = document.getElementById("c-product");
     const label = document.getElementById("c-product-label");
     const btn = document.getElementById("c-product-btn");
-    if (hidden) hidden.value = title;
-    if (label) label.textContent = title ? `Re: ${title}` : "Tag a Drop (Optional)";
+    if (hiddenId) hiddenId.value = pid || "";
+    if (hiddenTitle) hiddenTitle.value = title || "";
+    const shopTag = shopName ? ` (${shopName})` : "";
+    if (label) label.textContent = title ? `Re: ${title}${shopTag}` : "Tag a Drop (Optional)";
     if (btn) btn.style.color = title ? "#7ef9d0" : "#9eb5a7";
     closeNativePicker("comment-drop-modal");
   };
@@ -3721,12 +3729,14 @@ loadRatings();
     const section = document.getElementById("wader-community-section");
     const nameInput = section?.querySelector("#c-name");
     const verifyInput = section?.querySelector("#c-verify");
+    const productIdInput = section?.querySelector("#c-product-id");
     const productInput = section?.querySelector("#c-product");
     const textInput = section?.querySelector("#c-text");
     const btn = section?.querySelector("#wader-post-btn");
 
     const customer_name = (nameInput?.value || "").trim();
     const verify_token = (verifyInput?.value || "").trim();
+    const product_id = (productIdInput?.value || "").trim();
     const product_title = (productInput?.value || "").trim();
     const comment = (textInput?.value || "").trim();
 
@@ -3743,7 +3753,7 @@ loadRatings();
       const res = await fetch(COMMENTS_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customer_name, comment, verify_token, product_title })
+        body: JSON.stringify({ customer_name, comment, verify_token, product_id, product_title })
       });
       const data = await res.json().catch(() => ({}));
 
@@ -3754,7 +3764,7 @@ loadRatings();
 
       textInput.value = "";
       if (verifyInput) verifyInput.value = "";
-      window.selectCommentDrop("");
+      window.selectCommentDrop("", "", "");
       if (verify_token && data.verified) {
         showCommentStatus("Posted with Verified Delivered Gold Crown!", false);
       } else if (verify_token && !data.verified) {
