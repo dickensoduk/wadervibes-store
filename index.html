@@ -58,22 +58,98 @@
   transition: opacity 1.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
- .filter-btn {
-  padding: 0.5rem 1.05rem;
+.dept-rail {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-bottom: 2px;
+  flex: 1 1 100%;
+}
+.dept-rail::-webkit-scrollbar { display: none; }
+
+.filter-btn {
+  padding: 0.48rem 1.02rem;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(15, 36, 25, 0.78);
   color: #d1dfd6;
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: all 0.2s ease;
+}
+.filter-btn:hover {
+  border-color: rgba(37, 224, 128, 0.5);
+  color: #ffffff;
 }
 .filter-btn.active {
   background: #1db267;
   border-color: #1db267;
   color: #07130d;
   box-shadow: 0 0 14px rgba(29, 178, 103, 0.4);
+}
+.filter-btn.adult-dept {
+  border-color: rgba(244, 63, 94, 0.45);
+  color: #fda4af;
+}
+.filter-btn.adult-dept.active {
+  background: #e11d48;
+  border-color: #fb7185;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(225, 29, 72, 0.45);
+}
+
+.subcat-drawer {
+  max-width: 1200px;
+  margin: -0.55rem auto 1rem;
+  padding: 0 5%;
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  animation: dropCardIn 0.25s ease forwards;
+}
+.subcat-drawer.open { display: flex; }
+
+.subcat-pill {
+  padding: 0.32rem 0.82rem;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 224, 128, 0.28);
+  background: rgba(7, 24, 15, 0.9);
+  color: #9eb5a7;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.subcat-pill:hover {
+  border-color: #25e080;
+  color: #e8f5ee;
+}
+.subcat-pill.active {
+  background: rgba(24, 178, 103, 0.22);
+  border-color: #25e080;
+  color: #7ef9d0;
+  box-shadow: 0 0 10px rgba(37, 224, 128, 0.25);
+}
+
+.discreet-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(225, 29, 72, 0.14);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  color: #fda4af;
+  font-size: 0.7rem;
+  font-weight: 800;
+  margin-bottom: 6px;
 }
 .seller-spot-pills {
   max-width: 1200px;
@@ -1289,26 +1365,18 @@
     </div>
   </section>
 
-  <!-- Search & Category Filter Bar -->
+  <!-- Scalable Department Bar + Search -->
   <div class="controls-bar">
-            <div class="filter-pills" id="category-pills">
-      <button type="button" class="filter-btn active" data-category="all">All Drops</button>
-      <button type="button" class="filter-btn" data-category="kicks & slides">Kicks &amp; Slides</button>
-      <button type="button" class="filter-btn" data-category="tracksuits & sets">Tracksuits &amp; Sets</button>
-      <button type="button" class="filter-btn" data-category="hoodies & outerwear">Hoodies &amp; Outerwear</button>
-      <button type="button" class="filter-btn" data-category="tees & tops">Tees &amp; Tops</button>
-      <button type="button" class="filter-btn" data-category="jerseys & sportswear">Jerseys &amp; Sportswear</button>
-      <button type="button" class="filter-btn" data-category="bottoms & cargos">Bottoms &amp; Cargos</button>
-      <button type="button" class="filter-btn" data-category="caps & headwear">Caps &amp; Headwear</button>
-      <button type="button" class="filter-btn" data-category="watches & jewelry">Watches &amp; Jewelry</button>
-      <button type="button" class="filter-btn" data-category="smart wearables">Smart Wearables</button>
-      <button type="button" class="filter-btn" data-category="bags & crossbodies">Bags &amp; Crossbodies</button>
-      <button type="button" class="filter-btn" data-category="eyewear & scarves">Eyewear &amp; Scarves</button>
+    <div class="dept-rail" id="department-pills">
+      <button type="button" class="filter-btn active" onclick="selectDepartment('all')">All Drops</button>
     </div>
     <div class="search-box">
-      <input type="text" id="search-input" placeholder="Search drop # or item name..." />
+      <input type="text" id="search-input" placeholder="Search drop #, item, or category..." />
     </div>
   </div>
+
+  <!-- Expandable Sub-Category Drawer for Selected Department -->
+  <div class="subcat-drawer" id="subcat-drawer" aria-label="Sub-categories"></div>
 
   <!-- Dynamic Partner Seller Shop Pills -->
   <div class="seller-spot-pills" id="seller-spot-pills" aria-label="Filter by Partner Shop"></div>
@@ -1853,6 +1921,32 @@
       <button type="button" class="btn" style="margin-top:14px;" onclick="closeNativePicker('customer-guide-modal')">Got It ✓</button>
     </div>
   </div>
+    <!-- Searchable All-Departments & 100+ Categories Modal -->
+  <div class="modal-backdrop" id="all-categories-modal" onclick="if(event.target===this) closeNativePicker('all-categories-modal')">
+    <div class="modal" style="max-width:440px; max-height:82vh; overflow-y:auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0; color:#bbf7d0;">Browse All Departments</h3>
+        <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeNativePicker('all-categories-modal')">✕</button>
+      </div>
+      <input type="text" id="cat-modal-search" placeholder="Search 100+ categories (e.g. Hoodies, Audio, 18+)..." oninput="renderAllCategoriesModal(this.value)" style="margin-bottom:12px;" />
+      <div id="all-categories-modal-list"></div>
+    </div>
+  </div>
+
+  <!-- 18+ Adult & Wellness Verification Modal -->
+  <div class="modal-backdrop" id="age-gate-modal" onclick="if(event.target===this) closeNativePicker('age-gate-modal')">
+    <div class="modal" style="max-width:400px; border-color:#fb7185; text-align:center;">
+      <div style="font-size:1.6rem; margin-bottom:6px;">🔞</div>
+      <h3 style="color:#fda4af; margin-bottom:6px;">18+ Adults Only Section</h3>
+      <p style="font-size:0.84rem; color:#e8f5ee; line-height:1.5; margin-bottom:14px;">
+        This department contains adult wellness &amp; pleasure products intended strictly for adults aged <strong>18 years and older</strong>. All orders ship in <strong>100% plain, unbranded discreet packaging</strong> with neutral courier labels.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" onclick="closeNativePicker('age-gate-modal')">Exit (Under 18)</button>
+        <button type="button" class="btn" style="background:#e11d48; color:#fff;" onclick="confirmAgeVerification()">I am 18+ — Enter</button>
+      </div>
+    </div>
+  </div>
   <!-- Native Toast Notification -->
   <div id="wader-toast" role="status" aria-live="polite"></div>
 
@@ -2219,53 +2313,199 @@ function setCurrency(curr) {
 }
 
     let ALL_PRODUCTS = [];
-    let activeCategory = "all";
+    let ALL_CATEGORIES_LIST = [];
+    let activeDepartment = "all";
+    let activeSubCategory = "all";
     let activeSellerShop = "all";
     let activeProduct = null;
+    let isAgeVerified = sessionStorage.getItem("wader_18_verified") === "1";
+    let pendingAgeAction = null;
 
     const SVG_CROWN_SM = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(37,224,128,0.7));flex-shrink:0;"><path d="M2 18L4.5 7.5L9.5 12L12 5L14.5 12L19.5 7.5L22 18H2Z"/><path d="M3 21H21"/></svg>`;
     const SVG_SHOP_SM = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(37,224,128,0.7));flex-shrink:0;"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>`;
-    function renderCategoryPills() {
-      const container = document.getElementById("category-pills");
-      if (!container) return;
-      const defaultOrder = [
-        "Kicks & Slides", "Tracksuits & Sets", "Hoodies & Outerwear",
-        "Tees & Tops", "Jerseys & Sportswear", "Bottoms & Cargos",
-        "Caps & Headwear", "Watches & Jewelry", "Smart Wearables",
-        "Bags & Crossbodies", "Eyewear & Scarves"
-      ];
-      const liveCats = ALL_PRODUCTS
-        .map(p => String(p.category || "").trim())
-        .filter(c => c && c.toLowerCase() !== "all drops" && c.toLowerCase() !== "all");
 
-      const seen = new Set(["all", "all drops"]);
-      const merged = [];
-      [...defaultOrder, ...liveCats].forEach(c => {
-        const key = c.toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          merged.push(c);
-        }
-      });
-
-      container.innerHTML = [
-        `<button type="button" class="filter-btn ${activeCategory === "all" ? "active" : ""}" data-category="all">All Drops</button>`,
-        ...merged.map(c => {
-          const key = c.toLowerCase();
-          return `<button type="button" class="filter-btn ${activeCategory === key ? "active" : ""}" data-category="${escapeHTML(key)}">${escapeHTML(c)}</button>`;
-        })
-      ].join("");
-
-      container.querySelectorAll(".filter-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          container.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          activeCategory = btn.dataset.category || "all";
-          renderProducts();
-        });
-      });
+    function isAdultFlag(text) {
+      const low = String(text || "").toLowerCase();
+      return low.includes("18+") || low.includes("adult") || low.includes("pleasure") || low.includes("intimacy");
     }
 
+    function parseDeptAndSub(rawCat) {
+      const clean = String(rawCat || "").trim();
+      if (!clean || clean.toLowerCase() === "all drops" || clean.toLowerCase() === "all") {
+        return { dept: "All Drops", sub: "" };
+      }
+      if (clean.includes(">")) {
+        const [d, s] = clean.split(">", 2);
+        return { dept: d.trim(), sub: (s || "").trim() };
+      }
+      const low = clean.toLowerCase();
+      if (low.includes("kick") || low.includes("slide") || low.includes("shoe")) return { dept: "Footwear", sub: clean };
+      if (low.includes("tracksuit") || low.includes("hoodie") || low.includes("tee") || low.includes("jersey") || low.includes("bottom") || low.includes("cargo")) return { dept: "Clothes", sub: clean };
+      if (low.includes("smart") || low.includes("wearable") || low.includes("audio") || low.includes("electronic")) return { dept: "Electronics", sub: clean };
+      if (low.includes("cap") || low.includes("watch") || low.includes("bag") || low.includes("eyewear") || low.includes("scarf")) return { dept: "Accessories", sub: clean };
+      if (isAdultFlag(low)) return { dept: "Adult & Wellness (18+)", sub: clean };
+      return { dept: clean, sub: "" };
+    }
+
+    function buildDepartmentTree() {
+      const tree = new Map();
+      const baseCats = [
+        "Clothes > Tracksuits & Sets",
+        "Clothes > Hoodies & Outerwear",
+        "Clothes > Tees & Tops",
+        "Clothes > Jerseys & Sportswear",
+        "Clothes > Bottoms & Cargos",
+        "Footwear > Kicks & Slides",
+        "Electronics > Smart Wearables",
+        "Electronics > Audio & Gadgets",
+        "Accessories > Caps & Headwear",
+        "Accessories > Watches & Jewelry",
+        "Accessories > Bags & Crossbodies",
+        "Accessories > Eyewear & Scarves",
+        "Adult & Wellness (18+) > Pleasure Toys",
+        "Adult & Wellness (18+) > Intimacy & Care"
+      ];
+      const combined = [
+        ...baseCats,
+        ...ALL_CATEGORIES_LIST,
+        ...ALL_PRODUCTS.map(p => inferCategory(p))
+      ];
+      combined.forEach(raw => {
+        const { dept, sub } = parseDeptAndSub(raw);
+        if (!dept || dept.toLowerCase() === "all drops") return;
+        if (!tree.has(dept)) tree.set(dept, new Set());
+        if (sub) tree.get(dept).add(sub);
+      });
+      return tree;
+    }
+
+    function requireAgeGate(callback) {
+      if (isAgeVerified) {
+        callback();
+        return;
+      }
+      pendingAgeAction = callback;
+      openNativePicker("age-gate-modal");
+    }
+
+    function confirmAgeVerification() {
+      isAgeVerified = true;
+      sessionStorage.setItem("wader_18_verified", "1");
+      closeNativePicker("age-gate-modal");
+      showWaderToast("18+ Verified • Discreet packaging enabled.");
+      if (typeof pendingAgeAction === "function") {
+        const fn = pendingAgeAction;
+        pendingAgeAction = null;
+        fn();
+      } else {
+        renderProducts();
+      }
+    }
+
+    function selectDepartment(deptName) {
+      if (deptName !== "all" && isAdultFlag(deptName) && !isAgeVerified) {
+        requireAgeGate(() => selectDepartment(deptName));
+        return;
+      }
+      if (activeDepartment === deptName && deptName !== "all") {
+        activeDepartment = "all";
+        activeSubCategory = "all";
+      } else {
+        activeDepartment = deptName;
+        activeSubCategory = "all";
+      }
+      renderCategoryPills();
+      renderProducts();
+    }
+
+    function selectSubCategory(subName) {
+      activeSubCategory = (activeSubCategory === subName) ? "all" : subName;
+      renderCategoryPills();
+      renderProducts();
+    }
+
+    function renderCategoryPills() {
+      const rail = document.getElementById("department-pills");
+      const drawer = document.getElementById("subcat-drawer");
+      if (!rail) return;
+
+      const tree = buildDepartmentTree();
+      const depts = Array.from(tree.keys());
+
+      rail.innerHTML = [
+        `<button type="button" class="filter-btn ${activeDepartment === "all" ? "active" : ""}" onclick="selectDepartment('all')">All Drops</button>`,
+        ...depts.map(dept => {
+          const subs = Array.from(tree.get(dept) || []);
+          const hasSubs = subs.length > 0;
+          const isAct = activeDepartment === dept;
+          const adultCls = isAdultFlag(dept) ? "adult-dept" : "";
+          const safeDept = escapeHTML(dept).replace(/'/g, "\\'");
+          return `<button type="button" class="filter-btn ${adultCls} ${isAct ? "active" : ""}" onclick="selectDepartment('${safeDept}')">${escapeHTML(dept)}${hasSubs ? (isAct ? " ▴" : " ▾") : ""}</button>`;
+        }),
+        `<button type="button" class="filter-btn" style="border-style:dashed;" onclick="openAllCategoriesModal()">All (${depts.length}) ⌕</button>`
+      ].join("");
+
+      if (drawer) {
+        const activeSubs = activeDepartment !== "all" ? Array.from(tree.get(activeDepartment) || []) : [];
+        if (activeSubs.length > 0) {
+          drawer.classList.add("open");
+          drawer.innerHTML = [
+            `<span style="font-size:0.72rem; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">${escapeHTML(activeDepartment)}:</span>`,
+            `<button type="button" class="subcat-pill ${activeSubCategory === "all" ? "active" : ""}" onclick="selectSubCategory('all')">All ${escapeHTML(activeDepartment)}</button>`,
+            ...activeSubs.map(sub => {
+              const safeSub = escapeHTML(sub).replace(/'/g, "\\'");
+              return `<button type="button" class="subcat-pill ${activeSubCategory === sub ? "active" : ""}" onclick="selectSubCategory('${safeSub}')">${escapeHTML(sub)}</button>`;
+            })
+          ].join("");
+        } else {
+          drawer.classList.remove("open");
+          drawer.innerHTML = "";
+        }
+      }
+    }
+
+    function openAllCategoriesModal() {
+      const searchIn = document.getElementById("cat-modal-search");
+      if (searchIn) searchIn.value = "";
+      renderAllCategoriesModal("");
+      openNativePicker("all-categories-modal");
+    }
+
+    function renderAllCategoriesModal(filterText = "") {
+      const listEl = document.getElementById("all-categories-modal-list");
+      if (!listEl) return;
+      const q = String(filterText || "").trim().toLowerCase();
+      const tree = buildDepartmentTree();
+      let html = "";
+
+      tree.forEach((subsSet, dept) => {
+        const subs = Array.from(subsSet);
+        const deptMatches = !q || dept.toLowerCase().includes(q);
+        const matchingSubs = subs.filter(s => !q || s.toLowerCase().includes(q) || dept.toLowerCase().includes(q));
+        if (!deptMatches && matchingSubs.length === 0) return;
+
+        const safeDept = escapeHTML(dept).replace(/'/g, "\\'");
+        html += `<div style="margin-bottom:12px;">
+          <div class="native-option-item ${activeDepartment === dept && activeSubCategory === "all" ? "active" : ""}"
+            onclick="closeNativePicker('all-categories-modal'); selectDepartment('${safeDept}');">
+            <span>${escapeHTML(dept)} (All)</span>
+          </div>`;
+        if (matchingSubs.length > 0) {
+          html += `<div style="display:flex; flex-wrap:wrap; gap:6px; padding:4px 0 4px 10px;">
+            ${matchingSubs.map(sub => {
+              const safeSub = escapeHTML(sub).replace(/'/g, "\\'");
+              return `<button type="button" class="subcat-pill ${activeDepartment === dept && activeSubCategory === sub ? "active" : ""}"
+                onclick="closeNativePicker('all-categories-modal'); activeDepartment='${safeDept}'; selectSubCategory('${safeSub}');">
+                ${escapeHTML(sub)}
+              </button>`;
+            }).join("")}
+          </div>`;
+        }
+        html += `</div>`;
+      });
+
+      listEl.innerHTML = html || `<div style="text-align:center; color:var(--text-muted); padding:1.5rem 0;">No departments or categories match "${escapeHTML(filterText)}".</div>`;
+    }
     function setSellerShopFilter(shopKey) {
       activeSellerShop = shopKey;
       renderSellerPills();
@@ -2535,33 +2775,39 @@ function setCurrency(curr) {
       refreshCheckoutSummary();
     }
     function inferCategory(item) {
-      const rawCat = (item.category || "").trim().toLowerCase();
-      if (rawCat && rawCat !== "all drops" && rawCat !== "all") {
+      const rawCat = String(item.category || "").trim();
+      if (rawCat && rawCat.toLowerCase() !== "all drops" && rawCat.toLowerCase() !== "all") {
         return rawCat;
       }
       const text = `${item.title || ""} ${item.description || ""} ${item.tag || ""}`.toLowerCase();
-      if (text.includes("shoe") || text.includes("sneaker") || text.includes("slide") || text.includes("kick") || text.includes("boot")) return "kicks & slides";
-      if (text.includes("tracksuit") || text.includes("set") || text.includes("co-ord")) return "tracksuits & sets";
-      if (text.includes("hoodie") || text.includes("jacket") || text.includes("outerwear") || text.includes("puffer")) return "hoodies & outerwear";
-      if (text.includes("jersey") || text.includes("kit") || text.includes("sportswear")) return "jerseys & sportswear";
-      if (text.includes("tee") || text.includes("shirt") || text.includes("top")) return "tees & tops";
-      if (text.includes("pant") || text.includes("cargo") || text.includes("short") || text.includes("denim")) return "bottoms & cargos";
-      if (text.includes("cap") || text.includes("hat") || text.includes("beanie") || text.includes("balaclava")) return "caps & headwear";
-      if (text.includes("watch") || text.includes("chain") || text.includes("ring") || text.includes("bracelet")) return "watches & jewelry";
-      if (text.includes("smart") || text.includes("band") || text.includes("wearable")) return "smart wearables";
-      if (text.includes("bag") || text.includes("sling") || text.includes("backpack") || text.includes("wallet")) return "bags & crossbodies";
-      if (text.includes("eyewear") || text.includes("scarf") || text.includes("shade") || text.includes("sunglass") || text.includes("belt")) return "eyewear & scarves";
-      return rawCat || "all drops";
+      if (isAdultFlag(text)) return "Adult & Wellness (18+) > Pleasure Toys";
+      if (text.includes("shoe") || text.includes("sneaker") || text.includes("slide") || text.includes("kick") || text.includes("boot")) return "Footwear > Kicks & Slides";
+      if (text.includes("tracksuit") || text.includes("set") || text.includes("co-ord")) return "Clothes > Tracksuits & Sets";
+      if (text.includes("hoodie") || text.includes("jacket") || text.includes("outerwear") || text.includes("puffer")) return "Clothes > Hoodies & Outerwear";
+      if (text.includes("jersey") || text.includes("kit") || text.includes("sportswear")) return "Clothes > Jerseys & Sportswear";
+      if (text.includes("tee") || text.includes("shirt") || text.includes("top")) return "Clothes > Tees & Tops";
+      if (text.includes("pant") || text.includes("cargo") || text.includes("short") || text.includes("denim")) return "Clothes > Bottoms & Cargos";
+      if (text.includes("cap") || text.includes("hat") || text.includes("beanie") || text.includes("balaclava")) return "Accessories > Caps & Headwear";
+      if (text.includes("watch") || text.includes("chain") || text.includes("ring") || text.includes("bracelet")) return "Accessories > Watches & Jewelry";
+      if (text.includes("smart") || text.includes("band") || text.includes("wearable")) return "Electronics > Smart Wearables";
+      if (text.includes("bag") || text.includes("sling") || text.includes("backpack") || text.includes("wallet")) return "Accessories > Bags & Crossbodies";
+      if (text.includes("eyewear") || text.includes("scarf") || text.includes("shade") || text.includes("sunglass") || text.includes("belt")) return "Accessories > Eyewear & Scarves";
+      return "All Drops";
     }
+
   async function loadProducts() {
   try {
-    const res = await fetch(`${BACKEND_URL}/api/products?t=${Date.now()}`, {
-      cache: "no-store"
-    });
+    const [res, catRes] = await Promise.all([
+      fetch(`${BACKEND_URL}/api/products?limit=250&t=${Date.now()}`, { cache: "no-store" }),
+      fetch(`${BACKEND_URL}/api/categories?t=${Date.now()}`, { cache: "no-store" }).catch(() => null)
+    ]);
     if (!res.ok) throw new Error("Server error: " + res.status);
     const data = await res.json();
-    const list = Array.isArray(data) ? data : (data.products || []);
-    ALL_PRODUCTS = list;
+    ALL_PRODUCTS = Array.isArray(data) ? data : (data.products || []);
+    if (catRes && catRes.ok) {
+      const cData = await catRes.json();
+      if (Array.isArray(cData)) ALL_CATEGORIES_LIST = cData;
+    }
   } catch (err) {
     ALL_PRODUCTS = [];
   }
@@ -2581,14 +2827,24 @@ function setCurrency(curr) {
     const query = (document.getElementById("search-input")?.value || "").trim().toLowerCase();
     grid.innerHTML = "";
 
-    const filtered = ALL_PRODUCTS.map((item, idx) => ({
-      ...item,
-      dropNumber: String(idx + 1).padStart(2, "0"),
-      resolvedCategory: inferCategory(item)
-    })).filter(item => {
-      const activeCat = (activeCategory || "all").trim().toLowerCase();
-      const itemCat = (item.resolvedCategory || "").trim().toLowerCase();
-      const matchesCat = activeCat === "all" || itemCat === activeCat;
+    const filtered = ALL_PRODUCTS.map((item, idx) => {
+      const resolvedCat = inferCategory(item);
+      const parsed = parseDeptAndSub(resolvedCat);
+      const adultItem = Boolean(item.is_adult) || isAdultFlag(resolvedCat) || isAdultFlag(item.tag);
+      return {
+        ...item,
+        dropNumber: String(idx + 1).padStart(2, "0"),
+        resolvedCategory: resolvedCat,
+        deptName: parsed.dept,
+        subName: parsed.sub,
+        isAdultItem: adultItem
+      };
+    }).filter(item => {
+      // Hide 18+ items until age-verified
+      if (item.isAdultItem && !isAgeVerified) return false;
+
+      const matchesDept = activeDepartment === "all" || item.deptName.toLowerCase() === activeDepartment.toLowerCase();
+      const matchesSub = activeSubCategory === "all" || item.subName.toLowerCase() === activeSubCategory.toLowerCase();
       const shopName = String(item.seller_shop_name || "").trim();
       const matchesSeller =
         activeSellerShop === "all" ||
@@ -2597,12 +2853,12 @@ function setCurrency(curr) {
       const matchesQuery = !query ||
         (item.title || "").toLowerCase().includes(query) ||
         (item.description || "").toLowerCase().includes(query) ||
+        item.resolvedCategory.toLowerCase().includes(query) ||
         shopName.toLowerCase().includes(query) ||
         `#${item.dropNumber}`.includes(query) ||
         item.dropNumber === query;
-      return matchesCat && matchesSeller && matchesQuery;
+      return matchesDept && matchesSub && matchesSeller && matchesQuery;
     });
-
       if (filtered.length === 0) {
         grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:3rem 1rem; color:var(--text-muted);">No drops match that filter yet. Check back soon or tap <strong>All Drops</strong>.</div>`;
         return;
