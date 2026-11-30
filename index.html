@@ -3518,8 +3518,23 @@ document.getElementById("rate-drop-form").addEventListener("submit", async (e) =
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ order_ref: orderRef, product_id: productId, product_title: productTitle, stars })
     });
-    
-  loadRatings();
+    const data = await res.json();
+    if (res.ok) {
+      closeNativePicker("rate-modal");
+      showWaderToast("Thanks! Your verified rating is live.");
+      loadRatings();
+    } else {
+      showWaderToast(data.error || "Stars unlock once your order is Delivered!", true);
+    }
+  } catch (err) {
+    showWaderToast("Network error submitting rating.", true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Submit Rating";
+  }
+});
+
+loadRatings();
 </script>
 <script>
 (function () {
