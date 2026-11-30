@@ -2521,6 +2521,7 @@ function setCurrency(curr) {
   } catch (err) {
     ALL_PRODUCTS = [];
   }
+    renderCategoryPills();
     renderSellerPills();
     renderProducts();
   if (typeof loadRatings === "function") loadRatings();
