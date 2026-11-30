@@ -3729,6 +3729,19 @@ loadRatings();
     openNativePicker("comment-drop-modal");
   };
 
+  window.selectCommentDrop = function (pid, title, shopName) {
+    const hiddenId = document.getElementById("c-product-id");
+    const hiddenTitle = document.getElementById("c-product");
+    const label = document.getElementById("c-product-label");
+    const btn = document.getElementById("c-product-btn");
+    if (hiddenId) hiddenId.value = pid || "";
+    if (hiddenTitle) hiddenTitle.value = title || "";
+    const shopTag = shopName ? ` (${shopName})` : "";
+    if (label) label.textContent = title ? `Re: ${title}${shopTag}` : "Tag a Drop (Optional)";
+    if (btn) btn.style.color = title ? "#7ef9d0" : "#9eb5a7";
+    closeNativePicker("comment-drop-modal");
+  };
+
   window.discussDropInCommunity = function (productId) {
     const items = Array.isArray(window.ALL_PRODUCTS) ? window.ALL_PRODUCTS : (typeof ALL_PRODUCTS !== "undefined" ? ALL_PRODUCTS : []);
     const item = items.find(p => Number(p.id) === Number(productId));
