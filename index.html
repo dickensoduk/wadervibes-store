@@ -2221,6 +2221,46 @@ function setCurrency(curr) {
 
     const SVG_CROWN_SM = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(37,224,128,0.7));flex-shrink:0;"><path d="M2 18L4.5 7.5L9.5 12L12 5L14.5 12L19.5 7.5L22 18H2Z"/><path d="M3 21H21"/></svg>`;
     const SVG_SHOP_SM = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 5px rgba(37,224,128,0.7));flex-shrink:0;"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>`;
+    function renderCategoryPills() {
+      const container = document.getElementById("category-pills");
+      if (!container) return;
+      const defaultOrder = [
+        "Kicks & Slides", "Tracksuits & Sets", "Hoodies & Outerwear",
+        "Tees & Tops", "Jerseys & Sportswear", "Bottoms & Cargos",
+        "Caps & Headwear", "Watches & Jewelry", "Smart Wearables",
+        "Bags & Crossbodies", "Eyewear & Scarves"
+      ];
+      const liveCats = ALL_PRODUCTS
+        .map(p => String(p.category || "").trim())
+        .filter(c => c && c.toLowerCase() !== "all drops" && c.toLowerCase() !== "all");
+
+      const seen = new Set(["all", "all drops"]);
+      const merged = [];
+      [...defaultOrder, ...liveCats].forEach(c => {
+        const key = c.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push(c);
+        }
+      });
+
+      container.innerHTML = [
+        `<button type="button" class="filter-btn ${activeCategory === "all" ? "active" : ""}" data-category="all">All Drops</button>`,
+        ...merged.map(c => {
+          const key = c.toLowerCase();
+          return `<button type="button" class="filter-btn ${activeCategory === key ? "active" : ""}" data-category="${escapeHTML(key)}">${escapeHTML(c)}</button>`;
+        })
+      ].join("");
+
+      container.querySelectorAll(".filter-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          container.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          activeCategory = btn.dataset.category || "all";
+          renderProducts();
+        });
+      });
+    }
 
     function setSellerShopFilter(shopKey) {
       activeSellerShop = shopKey;
