@@ -1537,6 +1537,7 @@
     <form id="wader-comment-form" class="wc-form">
     <input id="c-name" class="wc-input wc-input-name" type="text" maxlength="50" placeholder="Your @handle or name" required />
     <input id="c-verify" class="wc-input wc-input-verify" type="text" maxlength="60" placeholder="Order Ref or Phone (optional - gold crown)" />
+    <input type="hidden" id="c-product-id" value="" />
     <input type="hidden" id="c-product" value="" />
     <button type="button" id="c-product-btn" class="wc-input" onclick="openCommentDropPicker()" style="flex:1 1 190px; text-align:left; cursor:pointer; display:inline-flex; justify-content:space-between; align-items:center; color:#9eb5a7;">
       <span id="c-product-label">Tag a Drop (Optional)</span>
@@ -1802,6 +1803,7 @@
       <h3 style="color:#bbf7d0; margin-bottom:4px;">Rate This Drop</h3>
       <p id="rate-modal-subtitle" style="margin-bottom:10px;">Verified Delivered buyers only</p>
       <form id="rate-drop-form">
+        <input type="hidden" id="rate-product-id" />
         <input type="hidden" id="rate-product-title" />
         <input type="hidden" id="rate-stars-val" value="5" />
         <div class="star-selector-row" id="rate-star-buttons">
@@ -2662,7 +2664,7 @@ function setCurrency(curr) {
         ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Spot by ${escapeHTML(item.seller_shop_name)}</div>` : ""}
         <h2 class="card-title">${safeTitle}</h2>
         ${swatchesHTML}
-        ${!isAffiliate && typeof getRatingPillHTML === "function" ? getRatingPillHTML(item.title) : ""}
+        ${!isAffiliate && typeof getRatingPillHTML === "function" ? getRatingPillHTML(item.id, item.title) : ""}
         <p class="card-desc">${safeDesc}</p>
         <div class="price-row">
           <span class="price">${escapeHTML(priceVal)}</span>
@@ -3453,15 +3455,14 @@ const CUSTOMER_BADGE = {
   tooltip: "Verified Delivered Customer"
 };
 
-function getRatingPillHTML(productTitle) {
-    const matchedKey = Object.keys(PRODUCT_RATINGS).find(
-    k => k.trim().toLowerCase() === String(productTitle || "").trim().toLowerCase()
-  );
-  const info = (matchedKey ? PRODUCT_RATINGS[matchedKey] : null) || { count: 0, percent: 100 };
+function getRatingPillHTML(productId, productTitle) {
+  const idKey = `id:${Number(productId)}`;
+  const titleKey = `title:${String(productTitle || "").trim().toLowerCase()}`;
+  const info = PRODUCT_RATINGS[idKey] || PRODUCT_RATINGS[titleKey] || { count: 0, percent: 100 };
   const isUnlocked = info.count > 0;
   const label = isUnlocked ? `${info.percent}% (${info.count})` : "Rate Drop";
   return `
-    <div onclick="handleStarClick('${String(productTitle).split("'").join("\\'")}')"
+    <div onclick="handleStarClick(${Number(productId)}, '${String(productTitle).split("'").join("\\'")}')"
          style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;cursor:pointer;font-size:12px;color:#7ef9d0;font-weight:700;">
       <span style="letter-spacing:1px;font-size:14px;">${isUnlocked ? "★★★★★" : "☆☆☆☆☆"}</span>
       <span>${label}</span>
@@ -3481,55 +3482,42 @@ async function loadRatings() {
   }
 }
 
-function handleStarClick(productTitle) {
-document.getElementById("rate-product-title").value = productTitle;
-document.getElementById("rate-modal-subtitle").textContent = `Rate ${productTitle} (Delivered orders only)`;
-document.getElementById("rate-order-ref").value = "";
-setModalStarCount(5);
-openNativePicker("rate-modal");
+function handleStarClick(productId, productTitle) {
+  document.getElementById("rate-product-id").value = productId || "";
+  document.getElementById("rate-product-title").value = productTitle;
+  document.getElementById("rate-modal-subtitle").textContent = `Rate ${productTitle} (Delivered orders only)`;
+  document.getElementById("rate-order-ref").value = "";
+  setModalStarCount(5);
+  openNativePicker("rate-modal");
 }
 
 function setModalStarCount(count) {
-document.getElementById("rate-stars-val").value = count;
-document.querySelectorAll("#rate-star-buttons .star-choice-btn").forEach(btn => {
- btn.classList.toggle("selected", Number(btn.dataset.star) <= count);
-});
+  document.getElementById("rate-stars-val").value = count;
+  document.querySelectorAll("#rate-star-buttons .star-choice-btn").forEach(btn => {
+    btn.classList.toggle("selected", Number(btn.dataset.star) <= count);
+  });
 }
 
 document.querySelectorAll("#rate-star-buttons .star-choice-btn").forEach(btn => {
-btn.addEventListener("click", () => setModalStarCount(Number(btn.dataset.star)));
+  btn.addEventListener("click", () => setModalStarCount(Number(btn.dataset.star)));
 });
 
 document.getElementById("rate-drop-form").addEventListener("submit", async (e) => {
-e.preventDefault();
-const btn = document.getElementById("submit-rate-btn");
-const productTitle = document.getElementById("rate-product-title").value.trim();
-const orderRef = document.getElementById("rate-order-ref").value.trim();
-const stars = Number(document.getElementById("rate-stars-val").value || 5);
+  e.preventDefault();
+  const btn = document.getElementById("submit-rate-btn");
+  const productId = document.getElementById("rate-product-id").value.trim();
+  const productTitle = document.getElementById("rate-product-title").value.trim();
+  const orderRef = document.getElementById("rate-order-ref").value.trim();
+  const stars = Number(document.getElementById("rate-stars-val").value || 5);
 
-btn.disabled = true;
-btn.textContent = "Submitting...";
-try {
- const res = await fetch(`${RATINGS_API_BASE}/api/ratings`, {
-   method: "POST",
-   headers: { "Content-Type": "application/json" },
-   body: JSON.stringify({ order_ref: orderRef, product_title: productTitle, stars })
- });
- const data = await res.json();
- if (res.ok) {
-   closeNativePicker("rate-modal");
-   showWaderToast("Thanks! Your verified rating is live.");
-   loadRatings();
- } else {
-   showWaderToast(data.error || "Stars unlock once your order is Delivered!", true);
- }
-} catch (err) {
- showWaderToast("Network error submitting rating.", true);
-} finally {
- btn.disabled = false;
- btn.textContent = "Submit Rating";
-}
-});
+  btn.disabled = true;
+  btn.textContent = "Submitting...";
+  try {
+    const res = await fetch(`${RATINGS_API_BASE}/api/ratings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ order_ref: orderRef, product_id: productId, product_title: productTitle, stars })
+    });
     
   loadRatings();
 </script>
