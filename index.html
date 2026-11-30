@@ -2215,6 +2215,7 @@ function setCurrency(curr) {
   }
   if (typeof renderProducts === "function") renderProducts();
   if (typeof renderCartDrawer === "function") renderCartDrawer();
+  if (activeProduct && typeof refreshCheckoutSummary === "function") refreshCheckoutSummary();
 }
 
     let ALL_PRODUCTS = [];
@@ -3287,6 +3288,7 @@ async function confirmBuyerDelivery(reference, btnEl) {
       btnEl.disabled = false;
       btnEl.textContent = "✓ I Received My Package (Confirm Delivery)";
     } else {
+      localStorage.setItem("wader_last_delivered_ref", reference);
       showWaderToast(data.message || "Delivery confirmed!");
       document.getElementById("track-order-form").dispatchEvent(new Event("submit"));
     }
@@ -3485,7 +3487,7 @@ function handleStarClick(productId, productTitle) {
   document.getElementById("rate-product-id").value = productId || "";
   document.getElementById("rate-product-title").value = productTitle;
   document.getElementById("rate-modal-subtitle").textContent = `Rate ${productTitle} (Delivered orders only)`;
-  document.getElementById("rate-order-ref").value = "";
+  document.getElementById("rate-order-ref").value = localStorage.getItem("wader_last_delivered_ref") || "";
   setModalStarCount(5);
   openNativePicker("rate-modal");
 }
