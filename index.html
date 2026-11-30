@@ -2814,10 +2814,14 @@ function setCurrency(curr) {
 
   async function loadProducts() {
   try {
-    const pref = window.__WADER_PREFETCH__;
-    window.__WADER_PREFETCH__ = null;
-    const [data, cData] = pref
-      ? await Promise.all([pref.products, pref.categories])
+    const prefProd = window.__WADER_PREFETCH__?.products;
+    const prefCat = window.__WADER_PREFETCH__?.categories;
+    if (window.__WADER_PREFETCH__) {
+      window.__WADER_PREFETCH__.products = null;
+      window.__WADER_PREFETCH__.categories = null;
+    }
+    const [data, cData] = prefProd
+      ? await Promise.all([prefProd, prefCat])
       : await Promise.all([
           fetch(`${BACKEND_URL}/api/products?limit=250&t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null),
           fetch(`${BACKEND_URL}/api/categories?t=${Date.now()}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
@@ -3898,9 +3902,15 @@ loadRatings();
     if (!listEl) return;
 
     try {
-      const res = await fetch(`${COMMENTS_API}?t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) throw new Error("Server waking up");
-      const rows = await res.json();
+      const prefComments = window.__WADER_PREFETCH__?.comments;
+      if (window.__WADER_PREFETCH__) window.__WADER_PREFETCH__.comments = null;
+      const rows = prefComments
+        ? await prefComments
+        : await fetch(`${COMMENTS_API}?t=${Date.now()}`, { cache: "no-store" }).then(r => {
+            if (!r.ok) throw new Error("Server waking up");
+            return r.json();
+          });
+      if (!rows) throw new Error("Server waking up");
 
             if (!Array.isArray(rows) || rows.length === 0) {
         listEl.innerHTML = `<div style="color:#9eb5a7;font-size:13px;">No drop talk yet. Be the first to post!</div>`;
