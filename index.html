@@ -2793,15 +2793,6 @@ function updatePaymentEligibility() {
       refreshCheckoutSummary();
     });
 
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        activeCategory = btn.dataset.category || 'all';
-        renderProducts();
-      });
-    });
-
     document.getElementById("search-input").addEventListener("input", renderProducts);
 
     document.getElementById("close-modal").addEventListener("click", () => {
