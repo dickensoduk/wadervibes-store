@@ -1684,11 +1684,11 @@
           </div>
           <div id="promo-status-msg" style="font-size:0.76rem; margin-top:4px; display:none;"></div>
         </div>
-        <!-- Payment Method Selector -->
+                <!-- Payment Method Selector -->
         <div class="pay-methods">
           <div class="pay-option selected" id="opt-mpesa" data-method="mpesa">
-            <strong>M-Pesa / Card Now</strong>
-            <span>Instant confirmation</span>
+            <strong>Pay Online Now</strong>
+            <span>M-Pesa, Airtel, Bank &amp; Card</span>
           </div>
           <div class="pay-option" id="opt-pod" data-method="pod">
             <strong>Pay on Delivery</strong>
@@ -1696,12 +1696,12 @@
           </div>
         </div>
         <div class="pod-alert" id="pay-hint">
-          Pay securely via M-Pesa Express or Card through Paystack.
+          Pay securely via M-Pesa, Airtel Money, Bank Transfer, Card, or Google/Apple Pay.
         </div>
 
         <div class="modal-actions">
           <button type="button" class="btn btn-secondary" id="close-modal">Cancel</button>
-          <button type="submit" class="btn" id="submit-order-btn">Pay with M-Pesa / Card</button>
+          <button type="submit" class="btn" id="submit-order-btn">Pay Now (M-Pesa, Airtel, Bank &amp; Card)</button>
         </div>
       </form>
     </div>
@@ -2771,12 +2771,12 @@ function updatePaymentEligibility() {
         submitBtn.textContent = "Confirm Pay on Delivery Order";
       } else if (!isPodEligible) {
         hint.className = "pod-alert warn";
-        hint.textContent = `Pay on Delivery is only available when this drop's hub is in your area. Complete your ${county} courier order via M-Pesa Express or Card below.`;
-        submitBtn.textContent = "Pay Now (M-Pesa / Card)";
+        hint.textContent = `Pay on Delivery is only available when this drop's hub is in your area. Complete your ${county} courier order via M-Pesa, Airtel Money, Bank Transfer, or Card below.`;
+        submitBtn.textContent = "Pay Now (M-Pesa, Airtel, Bank & Card)";
       } else {
         hint.className = "pod-alert";
-        hint.textContent = `Store hub is in your area (${city || county})! Pay instantly via M-Pesa / Card or tap Pay on Delivery.`;
-        submitBtn.textContent = "Pay Now (M-Pesa / Card)";
+        hint.textContent = `Store hub is in your area (${city || county})! Pay instantly via M-Pesa, Airtel, Bank, Card, or Google/Apple Pay—or tap Pay on Delivery.`;
+        submitBtn.textContent = "Pay Now (M-Pesa, Airtel, Bank & Card)";
       }
     }
 
