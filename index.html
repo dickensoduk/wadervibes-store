@@ -1554,6 +1554,7 @@
         <h3 style="margin:0; color:#bbf7d0;">Tag a Specific Drop</h3>
         <button type="button" class="btn btn-secondary" style="width:auto; padding:4px 10px;" onclick="closeNativePicker('comment-drop-modal')">✕</button>
       </div>
+      <input type="text" id="comment-drop-search" placeholder="Search drop or shop name..." oninput="renderCommentDropOptions(this.value)" style="margin-bottom:10px;" />
       <div id="comment-drop-options"></div>
     </div>
   </div>
@@ -3681,24 +3682,43 @@ loadRatings();
     }
   }
 
-  window.openCommentDropPicker = function () {
+  window.renderCommentDropOptions = function (filterText = "") {
     const listEl = document.getElementById("comment-drop-options");
     const currentId = (document.getElementById("c-product-id")?.value || "").trim();
     if (!listEl) return;
 
+    const q = String(filterText || "").trim().toLowerCase();
     const items = Array.isArray(window.ALL_PRODUCTS) ? window.ALL_PRODUCTS : (typeof ALL_PRODUCTS !== "undefined" ? ALL_PRODUCTS : []);
-    listEl.innerHTML = [
-      `<div class="native-option-item ${!currentId ? "active" : ""}" onclick="selectCommentDrop('', '', '')">General Store Vibe (No specific drop)</div>`,
-      ...items.map(p => {
-        const pid = String(p.id || "");
-        const title = String(p.title || "").trim();
-        const shop = String(p.seller_shop_name || "@king_wader").trim();
-        const displayLabel = `${title} (${shop})`;
-        const safeTitle = escapeHTML(title).replace(/'/g, "\\'");
-        const safeShop = escapeHTML(shop).replace(/'/g, "\\'");
-        return `<div class="native-option-item ${currentId === pid ? "active" : ""}" onclick="selectCommentDrop('${pid}', '${safeTitle}', '${safeShop}')">${escapeHTML(displayLabel)}</div>`;
-      })
-    ].join("");
+    const filtered = items.filter(p => {
+      if (!q) return true;
+      const title = String(p.title || "").toLowerCase();
+      const shop = String(p.seller_shop_name || "@king_wader").toLowerCase();
+      return title.includes(q) || shop.includes(q);
+    });
+
+    const rows = [];
+    if (!q) {
+      rows.push(`<div class="native-option-item ${!currentId ? "active" : ""}" onclick="selectCommentDrop('', '', '')">General Store Vibe (No specific drop)</div>`);
+    }
+    filtered.forEach(p => {
+      const pid = String(p.id || "");
+      const title = String(p.title || "").trim();
+      const shop = String(p.seller_shop_name || "@king_wader").trim();
+      const displayLabel = `${title} (${shop})`;
+      const safeTitle = escapeHTML(title).replace(/'/g, "\\'");
+      const safeShop = escapeHTML(shop).replace(/'/g, "\\'");
+      rows.push(`<div class="native-option-item ${currentId === pid ? "active" : ""}" onclick="selectCommentDrop('${pid}', '${safeTitle}', '${safeShop}')">${escapeHTML(displayLabel)}</div>`);
+    });
+
+    listEl.innerHTML = rows.length
+      ? rows.join("")
+      : `<div style="text-align:center; color:#9eb5a7; font-size:0.85rem; padding:1rem 0;">No drops match "${escapeHTML(filterText)}".</div>`;
+  };
+
+  window.openCommentDropPicker = function () {
+    const searchInput = document.getElementById("comment-drop-search");
+    if (searchInput) searchInput.value = "";
+    window.renderCommentDropOptions("");
     openNativePicker("comment-drop-modal");
   };
 
