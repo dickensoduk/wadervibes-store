@@ -3190,20 +3190,30 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
               <span style="background:${badgeBg}; color:${badgeColor}; padding:2px 8px; border-radius:999px; font-weight:800; font-size:0.72rem;">${escapeHTML(st)}</span>
             </div>
             <div style="color:var(--text-main); font-weight:700; margin-bottom:3px;">${escapeHTML(o.product_title)} (${escapeHTML(o.size)}) &bull; ${escapeHTML(formatPrice(o.amount_usd))}</div>
-            ${o.tracking_number ? `
-              <div style="margin:6px 0; padding:6px 10px; border-radius:8px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                <span style="font-size:0.75rem; color:#7dd3fc;">Tracking: <strong>${escapeHTML(o.tracking_number)}</strong></span>
+            ${o.tracking_number ? (() => {
+              const rawTrk = String(o.tracking_number || "").trim();
+              const isCourierCode = /^[A-Za-z0-9-]{8,}$/.test(rawTrk);
+              return `
+              <div style="margin:6px 0; padding:6px 10px; border-radius:8px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:0.75rem; color:#7dd3fc;">${isCourierCode ? "Tracking" : "Shuttle / Dispatch"}: <strong>${escapeHTML(rawTrk)}</strong></span>
                 <div style="display:flex; gap:5px;">
-                  <button type="button" data-ref="${escapeHTML(o.tracking_number)}" onclick="copyOrderRef(this.dataset.ref, this)" style="background:rgba(56,189,248,0.18); border:1px solid #38bdf8; color:#e0f2fe; border-radius:6px; padding:2px 7px; font-size:0.7rem; font-weight:700; cursor:pointer;">Copy</button>
-                  <a href="https://www.track123.com/track?trackNos=${encodeURIComponent(o.tracking_number)}" target="_blank" rel="noopener noreferrer" style="background:#38bdf8; color:#04110a; border-radius:6px; padding:2px 7px; font-size:0.7rem; font-weight:800; text-decoration:none;">Live Map ↗</a>
+                  <button type="button" data-ref="${escapeHTML(rawTrk)}" onclick="copyOrderRef(this.dataset.ref, this)" style="background:rgba(56,189,248,0.18); border:1px solid #38bdf8; color:#e0f2fe; border-radius:6px; padding:2px 7px; font-size:0.7rem; font-weight:700; cursor:pointer;">Copy</button>
+                  ${isCourierCode ? `<a href="https://track123.com{encodeURIComponent(rawTrk)}" target="_blank" rel="noopener noreferrer" style="background:#38bdf8; color:#04110a; border-radius:6px; padding:2px 7px; font-size:0.7rem; font-weight:800; text-decoration:none;">Live Map ↗</a>` : ""}
                 </div>
               </div>
-            ` : ""}
+            `;
+            })() : ""}
             <div style="color:var(--text-muted); font-size:0.76rem; line-height:1.4;">
               <strong>Recipient:</strong> ${escapeHTML(o.customer_name)}<br>
               <strong>Drop-off:</strong> ${escapeHTML(o.shipping_address)}, ${escapeHTML(o.city)} (${escapeHTML(o.county)})<br>
               <strong>Payment:</strong> ${escapeHTML(o.payment_method)} &bull; ${escapeHTML((o.created_at || "").slice(0, 10))}
             </div>
+            ${!isCancelled && !st.includes("Delivered") ? `
+              <button type="button" data-ref="${safeRef}" onclick="confirmBuyerDelivery(this.dataset.ref, this)"
+                style="margin-top:8px; width:100%; background:rgba(24,178,103,0.16); border:1px solid #25e080; color:#7ef9d0; border-radius:8px; padding:6px 10px; font-size:0.76rem; font-weight:800; cursor:pointer;">
+                ✓ I Received My Package (Confirm Delivery)
+              </button>
+            ` : ""}
           </div>
         `;
       }).join("");
@@ -3215,6 +3225,34 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
     btn.textContent = "Unlock Order Details";
   }
 });
+
+async function confirmBuyerDelivery(reference, btnEl) {
+  const customer_name = document.getElementById("track-name").value.trim();
+  const customer_phone = document.getElementById("track-phone").value.trim();
+  const customer_email = document.getElementById("track-email").value.trim();
+  const order_pin = document.getElementById("track-pin").value.trim();
+  btnEl.disabled = true;
+  btnEl.textContent = "Confirming...";
+  try {
+    const res = await fetch(`${BACKEND_URL}/api/orders/confirm-delivery`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reference, customer_name, customer_phone, customer_email, order_pin })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      showWaderToast(data.error || "Could not confirm delivery.", true);
+      btnEl.disabled = false;
+      btnEl.textContent = "✓ I Received My Package (Confirm Delivery)";
+    } else {
+      showWaderToast(data.message || "Delivery confirmed!");
+      document.getElementById("track-order-form").dispatchEvent(new Event("submit"));
+    }
+  } catch (err) {
+    showWaderToast("Network error confirming delivery.", true);
+    btnEl.disabled = false;
+  }
+}
 
 syncLiveExchangeRate();
 loadProducts();
