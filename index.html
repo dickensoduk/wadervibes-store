@@ -2919,6 +2919,7 @@ function setCurrency(curr) {
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           Price Locked
         </span>
+        ${item.isAdultItem ? `<span class="discreet-badge">🔒 18+ • Discreet Unbranded Packaging</span>` : ""}
         ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Spot by ${escapeHTML(item.seller_shop_name)}</div>` : ""}
         <h2 class="card-title">${safeTitle}</h2>
         ${swatchesHTML}
