@@ -2665,7 +2665,14 @@ function setCurrency(curr) {
         ${item.seller_shop_name ? `<div style="display:inline-flex; align-items:center; gap:5px; font-size:0.72rem; font-weight:800; color:#7ef9d0; margin-bottom:3px;">${SVG_SHOP_SM} Spot by ${escapeHTML(item.seller_shop_name)}</div>` : ""}
         <h2 class="card-title">${safeTitle}</h2>
         ${swatchesHTML}
-        ${!isAffiliate && typeof getRatingPillHTML === "function" ? getRatingPillHTML(item.id, item.title) : ""}
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+          <div>${!isAffiliate && typeof getRatingPillHTML === "function" ? getRatingPillHTML(item.id, item.title) : ""}</div>
+          <button type="button" onclick="discussDropInCommunity(${Number(item.id)})"
+            style="display:inline-flex; align-items:center; gap:5px; background:rgba(37,224,128,0.1); border:1px solid rgba(37,224,128,0.32); color:#7ef9d0; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:800; cursor:pointer;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#25e080" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Discuss
+          </button>
+        </div>
         <p class="card-desc">${safeDesc}</p>
         <div class="price-row">
           <span class="price">${escapeHTML(priceVal)}</span>
@@ -3722,17 +3729,25 @@ loadRatings();
     openNativePicker("comment-drop-modal");
   };
 
-  window.selectCommentDrop = function (pid, title, shopName) {
-    const hiddenId = document.getElementById("c-product-id");
-    const hiddenTitle = document.getElementById("c-product");
-    const label = document.getElementById("c-product-label");
-    const btn = document.getElementById("c-product-btn");
-    if (hiddenId) hiddenId.value = pid || "";
-    if (hiddenTitle) hiddenTitle.value = title || "";
-    const shopTag = shopName ? ` (${shopName})` : "";
-    if (label) label.textContent = title ? `Re: ${title}${shopTag}` : "Tag a Drop (Optional)";
-    if (btn) btn.style.color = title ? "#7ef9d0" : "#9eb5a7";
-    closeNativePicker("comment-drop-modal");
+  window.discussDropInCommunity = function (productId) {
+    const items = Array.isArray(window.ALL_PRODUCTS) ? window.ALL_PRODUCTS : (typeof ALL_PRODUCTS !== "undefined" ? ALL_PRODUCTS : []);
+    const item = items.find(p => Number(p.id) === Number(productId));
+    if (!item) return;
+
+    const shopName = String(item.seller_shop_name || "@king_wader").trim();
+    window.selectCommentDrop(String(item.id), String(item.title || "").trim(), shopName);
+
+    const section = document.getElementById("wader-community-section");
+    const textInput = document.getElementById("c-text");
+    if (section) {
+      section.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    setTimeout(() => {
+      if (textInput) {
+        textInput.focus();
+        textInput.placeholder = `Ask or share your take on ${item.title}...`;
+      }
+    }, 450);
   };
 
   async function handleCommentSubmit(e) {
