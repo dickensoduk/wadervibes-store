@@ -2546,9 +2546,9 @@ function setCurrency(curr) {
       if (text.includes("watch") || text.includes("chain") || text.includes("ring") || text.includes("bracelet")) return "watches & jewelry";
       if (text.includes("smart") || text.includes("band") || text.includes("wearable")) return "smart wearables";
       if (text.includes("bag") || text.includes("sling") || text.includes("backpack") || text.includes("wallet")) return "bags & crossbodies";
-      return "eyewear & scarves";
+      if (text.includes("eyewear") || text.includes("scarf") || text.includes("shade") || text.includes("sunglass") || text.includes("belt")) return "eyewear & scarves";
+      return rawCat || "all drops";
     }
-
   async function loadProducts() {
   try {
     const res = await fetch(`${BACKEND_URL}/api/products?t=${Date.now()}`, {
