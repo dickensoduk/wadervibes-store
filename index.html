@@ -2828,6 +2828,7 @@ function setCurrency(curr) {
         ]);
     if (!data) throw new Error("Server error");
     ALL_PRODUCTS = Array.isArray(data) ? data : (data.products || []);
+    window.ALL_PRODUCTS = ALL_PRODUCTS;
     if (Array.isArray(cData)) ALL_CATEGORIES_LIST = cData;
   } catch (err) {
     ALL_PRODUCTS = [];
@@ -3496,6 +3497,9 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
     } else {
       resultsBox.innerHTML = data.orders.map(o => {
         const st = String(o.fulfillment_status || "Confirmed");
+        if (st.includes("Delivered")) {
+          saveDeliveredRefForOrder(o);
+        }
         const isCancelled = st.includes("Cancelled");
         const badgeBg = isCancelled ? "rgba(220,38,38,0.18)" : "rgba(24,178,103,0.15)";
         const badgeColor = isCancelled ? "#fca5a5" : "#7ef9d0";
@@ -3547,6 +3551,15 @@ document.getElementById("track-order-form").addEventListener("submit", async (e)
   }
 });
 
+function saveDeliveredRefForOrder(orderObj) {
+  if (!orderObj || !orderObj.reference) return;
+  const map = JSON.parse(localStorage.getItem("wader_delivered_refs") || "{}");
+  map._latest = orderObj.reference;
+  if (orderObj.product_id) map[String(orderObj.product_id)] = orderObj.reference;
+  if (orderObj.product_title) map[String(orderObj.product_title).trim().toLowerCase()] = orderObj.reference;
+  localStorage.setItem("wader_delivered_refs", JSON.stringify(map));
+}
+
 async function confirmBuyerDelivery(reference, btnEl) {
   const customer_name = document.getElementById("track-name").value.trim();
   const customer_phone = document.getElementById("track-phone").value.trim();
@@ -3566,7 +3579,7 @@ async function confirmBuyerDelivery(reference, btnEl) {
       btnEl.disabled = false;
       btnEl.textContent = "✓ I Received My Package (Confirm Delivery)";
     } else {
-      localStorage.setItem("wader_last_delivered_ref", reference);
+      saveDeliveredRefForOrder({ reference });
       showWaderToast(data.message || "Delivery confirmed!");
       document.getElementById("track-order-form").dispatchEvent(new Event("submit"));
     }
